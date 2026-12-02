@@ -1,14 +1,13 @@
-const ENGLISH_PORTS = new Set(["5173", "5174", "5176", "5178"]);
+const BANGLA_HOSTS = new Set(["playbangla777.com", "www.playbangla777.com"]);
 
 export const isEnglishPort = () => {
-  if (typeof window === "undefined") return false;
+  if (typeof window === "undefined") return true;
   if (window.location.port === "5177") return false;
   if (import.meta.env?.VITE_APP_LANG === "bn") return false;
   if (import.meta.env?.VITE_APP_LANG === "en") return true;
-  return (
-    ENGLISH_PORTS.has(window.location.port) ||
-    window.location.host === "kuberbook.online"
-  );
+  const hostname = (window.location.hostname || "").toLowerCase();
+  if (BANGLA_HOSTS.has(hostname)) return false;
+  return true;
 };
 
 export const isPort5177 = isEnglishPort;

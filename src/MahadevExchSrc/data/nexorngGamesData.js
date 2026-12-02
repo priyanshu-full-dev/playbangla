@@ -12,6 +12,8 @@ export const NEXORNG_ALLOWED_DOMAINS = [
   "http://localhost:5178/",
   "https://playbangla777.com/",
   "https://kuberbook.online/",
+  "https://jalwa.biz/",
+  "https://www.jalwa.biz/",
   "https://exchange444.com/cricket",
   "https://aura.igambli.com/cricket",
   "https://punt666.biz/cricket",
