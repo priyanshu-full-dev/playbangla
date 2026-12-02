@@ -501,20 +501,20 @@ const Deposit = () => {
                     {item.method === "usdt" && !isBangladesh ? (
                       <>
                         <div className="flex items-center gap-1">
-                          Min ৳{item.minAmount}
+                          Min ₹{item.minAmount}
                         </div>
                         <div className="flex items-center gap-1">
-                          Max ৳{item.maxAmount}
+                          Max ₹{item.maxAmount}
                         </div>
                       </>
                     ) : (
                       <>
                         <div>
-                          Min {isBangladesh ? "৳" : "৳"}
+                          Min {isBangladesh ? "৳" : "₹"}
                           {item.minAmount || 0}
                         </div>
                         <div>
-                          Max {isBangladesh ? "৳" : "৳"}
+                          Max {isBangladesh ? "৳" : "₹"}
                           {item.maxAmount || "Unlimited"}
                         </div>
                       </>

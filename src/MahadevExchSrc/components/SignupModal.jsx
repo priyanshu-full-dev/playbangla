@@ -14,11 +14,10 @@ import {
 } from "react-icons/io5";
 
 import { useSelector } from "react-redux";
-import { selectDomainID, selectSite, selectSiteLogo } from "../../utils/helper/commonSelectors";
+import { selectDomainID, selectSite } from "../../utils/helper/commonSelectors";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { getSitesByDomain, SendOtp, signUp } from "../../api";
-import { generatePresignedUrl } from "../../utils/helper/generatePresignedUrl";
 import { t } from "../utils/language";
 
 const SignupModal = ({ onClose }) => {
@@ -32,7 +31,6 @@ const SignupModal = ({ onClose }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [passwordError, setPasswordError] = useState("");
   const [params, setParams] = useState({});
-  const siteLogo = useSelector(selectSiteLogo());
   const [step, setStep] = useState("signup");
   const [otp, setOtp] = useState("");
 
@@ -64,7 +62,7 @@ const SignupModal = ({ onClose }) => {
   });
 
   const [form, setForm] = useState({
-    country: "BD (+880)",
+    country: "IN (+91)",
     phone: "",
     username: "",
     password: "",
@@ -393,32 +391,6 @@ const SignupModal = ({ onClose }) => {
     }
   };
 
-  const [logoUrl, setLogoUrl] = useState(null);
-
-  useEffect(() => {
-    const fetchAssets = async () => {
-      try {
-        const cachedLogo = localStorage.getItem("siteLogoUrl");
-        const cachedLogoKey = localStorage.getItem("siteLogoKey");
-
-        if (cachedLogo && cachedLogoKey === siteLogo) {
-          setLogoUrl(cachedLogo);
-        } else if (siteLogo) {
-          const logoPresigned = await generatePresignedUrl(siteLogo);
-          setLogoUrl(logoPresigned);
-          localStorage.setItem("siteLogoUrl", logoPresigned);
-          localStorage.setItem("siteLogoKey", siteLogo);
-        }
-      } catch (error) {
-        console.error("Error fetching site assets:", error);
-      }
-    };
-
-    if (siteLogo) {
-      fetchAssets();
-    }
-  }, [siteLogo]);
-
   const modal = (
     <div className="fixed inset-0 z-[999999] flex items-center justify-center px-2">
       {/* Overlay */}
@@ -450,7 +422,7 @@ const SignupModal = ({ onClose }) => {
         <div className="relative bg-[#1a1a1a] w-full md:w-[420px] rounded-[10px] p-4 px-6 shadow-xl">
           {/* Logo */}
           <div className="flex justify-center mb-6">
-            <img src={logoUrl} className="h-[26px]" alt="logo" />
+            <img src="/jalwa-logo.png" className="h-[34px] object-contain" alt="Jalwa" />
           </div>
 
           {step === "signup" && (
@@ -553,8 +525,8 @@ const SignupModal = ({ onClose }) => {
               {/* Terms */}
               <p className="text-white text-[10px] mb-2">
                 {t(
-                  "'By clicking 'Sign Up', you confirm that you are of legal age in your country and accept the terms of playbangla777.com.",
-                  "'সাইন আপ' বোতামে ক্লিক করে আপনি নিশ্চিত করছেন যে আপনি আপনার দেশের প্রাপ্তবয়স্ক বয়সে পৌঁছেছেন এবং playbangla777.com-এর শর্তাবলী মেনে নিচ্ছেন।"
+                  "'By clicking 'Sign Up', you confirm that you are of legal age in your country and accept the terms of jalwa.biz.",
+                  "'By clicking 'Sign Up', you confirm that you are of legal age in your country and accept the terms of jalwa.biz."
                 )}
               </p>
 
@@ -588,7 +560,7 @@ const SignupModal = ({ onClose }) => {
                 <div className="flex items-center gap-1">
                   <img src="/upgrade-plan.png" height={32} width={32} alt="" />
                   <div className="flex flex-col text-[10px] items-start">
-                    <p className="-mb-1">playbangla777.com</p>
+                    <p className="-mb-1">jalwa.biz</p>
                     <p>{t("Upgrade Benefits", "আপগ্রেড সুবিধা")}</p>
                   </div>
                 </div>

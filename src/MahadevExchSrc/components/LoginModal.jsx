@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
 import { FaEye, FaEyeSlash, FaFacebookF, FaInstagram } from "react-icons/fa";
 import {
@@ -12,14 +12,12 @@ import { useDispatch, useSelector } from "react-redux";
 import { createLoginRecord, Demo } from "../../api";
 import API, { refreshSessionExpiryTimer } from "../../api/axios";
 import { loginSuccess } from "../../redux/slices/userSlice";
-import { generatePresignedUrl } from "../../utils/helper/generatePresignedUrl";
 import { t, isEnglishPort } from "../utils/language";
-import { selectDomainID, selectSite, selectSiteLogo } from "../../utils/helper/commonSelectors";
+import { selectDomainID, selectSite } from "../../utils/helper/commonSelectors";
 
 const LoginModal = ({ onClose }) => {
   const [mode, setMode] = useState("login");
   const [showPass, setShowPass] = useState(false);
-  const siteLogo = useSelector(selectSiteLogo());
   const siteDetails = useSelector(selectSite());
   const domainId = useSelector(selectDomainID());
 
@@ -218,32 +216,6 @@ const LoginModal = ({ onClose }) => {
     }
   };
 
-  const [logoUrl, setLogoUrl] = useState(null);
-
-  useEffect(() => {
-    const fetchAssets = async () => {
-      try {
-        const cachedLogo = localStorage.getItem("siteLogoUrl");
-        const cachedLogoKey = localStorage.getItem("siteLogoKey");
-
-        if (cachedLogo && cachedLogoKey === siteLogo) {
-          setLogoUrl(cachedLogo);
-        } else if (siteLogo) {
-          const logoPresigned = await generatePresignedUrl(siteLogo);
-          setLogoUrl(logoPresigned);
-          localStorage.setItem("siteLogoUrl", logoPresigned);
-          localStorage.setItem("siteLogoKey", siteLogo);
-        }
-      } catch (error) {
-        console.error("Error fetching site assets:", error);
-      }
-    };
-
-    if (siteLogo) {
-      fetchAssets();
-    }
-  }, [siteLogo]);
-
   const modal = (
     <div className="fixed w-full inset-0 z-[999999] flex items-center justify-center px-2">
       {/* Overlay */}
@@ -283,9 +255,9 @@ const LoginModal = ({ onClose }) => {
           {/* Logo */}
           <div className="flex justify-center ">
             <img
-              src={logoUrl}
-              className="h-[26px] mb-2"
-              alt="logo"
+              src="/jalwa-logo.png"
+              className="h-[34px] mb-2 object-contain"
+              alt="Jalwa"
             />
           </div>
 

@@ -9,14 +9,9 @@ import { getCasinoBalance } from "../../api";
 import { updateSiteCasinoSlice } from "../../redux/slices/siteCasinoSlice";
 import {
   selectSite,
-  selectSiteFevicon,
-  selectSiteLogo,
-  selectSiteName,
 } from "../../utils/helper/commonSelectors";
-import { generatePresignedUrl } from "../../utils/helper/generatePresignedUrl";
 import { useNavigate, useLocation } from "react-router-dom";
 import { IoChevronBack } from "react-icons/io5";
-import GoogleTranslate from "../../CommonComponents/GoogleTranslate";
 import { t } from "../utils/language";
 import { displayAuthModal } from "../../redux/slices/authModalSlice";
 
@@ -81,10 +76,6 @@ const changeLanguage = (lang) => {
     }
   }, [authModalType]);
 
-  const siteName = useSelector(selectSiteName());
-  const siteLogo = useSelector(selectSiteLogo());
-  const siteFavIcon = useSelector(selectSiteFevicon());
-
   const dispatch = useDispatch();
 
   const exposure = Number(userData?.exposure || 0);
@@ -107,37 +98,9 @@ const changeLanguage = (lang) => {
     fetchData();
   }, []);
 
-  const [logoUrl, setLogoUrl] = useState(null);
-
   useEffect(() => {
-    const fetchAssets = async () => {
-      try {
-        const cachedLogo = localStorage.getItem("siteLogoUrl");
-        const cachedLogoKey = localStorage.getItem("siteLogoKey");
-
-        if (cachedLogo && cachedLogoKey === siteLogo) {
-          setLogoUrl(cachedLogo);
-        } else if (siteLogo) {
-          const logoPresigned = await generatePresignedUrl(siteLogo);
-          setLogoUrl(logoPresigned);
-          localStorage.setItem("siteLogoUrl", logoPresigned);
-          localStorage.setItem("siteLogoKey", siteLogo);
-        }
-
-
-
-        if (siteName) {
-          document.title = siteName;
-        }
-      } catch (error) {
-        console.error("Error fetching site assets:", error);
-      }
-    };
-
-    if (siteLogo || siteFavIcon || siteName) {
-      fetchAssets();
-    }
-  }, [siteLogo, siteFavIcon, siteName]);
+    document.title = "Jalwa";
+  }, []);
 
   return (
     <header className="fixed top-0 left-0 w-full z-50 bg-[#00723B]">
@@ -153,7 +116,12 @@ const changeLanguage = (lang) => {
               {t("Back", "ফিরে যান")}
             </button>
           ) : (
-            <img src={logoUrl} className="h-[22px]"   onClick={() => navigate("/")}/>
+            <img
+              src="/jalwa-logo.png"
+              alt="Jalwa"
+              className="h-[28px] object-contain cursor-pointer"
+              onClick={() => navigate("/")}
+            />
           )}
         </div>
 
