@@ -1,5 +1,5 @@
 import { useState } from "react";
-import BannerSlider from "../../components/BannerSlider";
+import BannerSlider, { GAME_PROMO_BANNERS } from "../../components/BannerSlider";
 import IceCasinoIcon from "../../components/icons/IceCasinoIcon";
 import LiveCasinoIcon from "../../components/icons/LiveCasinoIcon";
 import SlotsIcon from "../../components/icons/SlotsIcon";
@@ -15,16 +15,9 @@ const CasinoGames = () => {
     { id: "original", name: "Universe Original", icon: IceCasinoIcon },
   ];
 
-  const images = [
-    { url: "/casino/aviator-730-280.gif" },
-    { url: "/casino/banner_casino.webp" },
-    { url: "/casino/banner-spribe.webp" },
-    { url: "/casino/live-casino-d.jpeg" },
-  ];
-
   return (
     <div className="bg-[#1a1a1a] min-h-screen pb-20 -mt-1">
-      <BannerSlider images={images} />
+      <BannerSlider images={GAME_PROMO_BANNERS} />
 
       {/* TABS */}
       <div className="grid grid-cols-3 gap-2.5 px-3 mt-4">

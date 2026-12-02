@@ -1,24 +1,17 @@
 import { useDispatch, useSelector } from "react-redux";
-import BannerSlider from "../../components/BannerSlider";
+import BannerSlider, { GAME_PROMO_BANNERS } from "../../components/BannerSlider";
 import CategoryGrid from "../../components/CategoryGrid";
 import MatchLive from "../../components/MatchLive";
 import Navbar from "../../components/Navbar";
 import TrendingSection from "../../components/TrendingSection";
-import {
-  selectDomainID,
-  selectSiteBanners,
-} from "../../../utils/helper/commonSelectors";
-import { useEffect, useMemo, useState } from "react";
+import { selectDomainID } from "../../../utils/helper/commonSelectors";
+import { useEffect, useMemo } from "react";
 import { updateCasinoSlice } from "../../../redux/slices/casinoSlice";
-import { generatePresignedUrl } from "../../../utils/helper/generatePresignedUrl";
 import axios from "axios";
 import WhatsAppFloat from "../../components/WhatsAppFloat";
 import { t } from "../../utils/language";
 import { ALL_NEXORNG_GAMES } from "../../data/nexorngGamesData";
 import { defaultDiamondGames } from "../../data/defaultCasinoData";
-
-const CACHE_KEY = "site_banners_cache";
-const CACHE_DURATION = 1000 * 60 * 10;
 
 const UNIVERSE_ORIGINAL_GAMES = [
   {
@@ -79,54 +72,6 @@ const Home = () => {
   const dispatch = useDispatch();
   const domainId = useSelector(selectDomainID());
   const casinoApiData = useSelector((state) => state.casino.casinoApiData);
-
-  const siteBanners = useSelector(selectSiteBanners());
-  const [banners, setBanners] = useState([]);
-
-  const fetchBanners = async () => {
-    try {
-      const cached = localStorage.getItem(CACHE_KEY);
-      if (cached) {
-        const { data, timestamp } = JSON.parse(cached);
-        if (Date.now() - timestamp < CACHE_DURATION) {
-          setBanners(data);
-          return;
-        }
-      }
-
-      if (Array.isArray(siteBanners) && siteBanners.length > 0) {
-        const bannersWithPresignedUrls = await Promise.all(
-          siteBanners.map(async (banner) => {
-            const signedUrl = await generatePresignedUrl(banner?.url || banner);
-            return {
-              url: signedUrl,
-              path: banner?.path || "",
-            };
-          }),
-        );
-
-        setBanners(bannersWithPresignedUrls);
-
-        localStorage.setItem(
-          CACHE_KEY,
-          JSON.stringify({
-            data: bannersWithPresignedUrls,
-            timestamp: Date.now(),
-          }),
-        );
-      } else {
-        setBanners([]);
-      }
-    } catch (error) {
-      console.error("Error fetching banners:", error);
-    }
-  };
-
-  useEffect(() => {
-    if (siteBanners) {
-      fetchBanners();
-    }
-  }, [siteBanners]);
 
   /* ---------------- FETCH CASINO LIST (UNIVERSE LIVE METADATA) ---------------- */
 
@@ -213,7 +158,7 @@ const Home = () => {
     <div className="bg-[#1a1a1a] min-h-screen pb-20">
       <Navbar />
 
-      <BannerSlider images={banners} />
+      <BannerSlider images={GAME_PROMO_BANNERS} />
 
       <CategoryGrid />
       <WhatsAppFloat />

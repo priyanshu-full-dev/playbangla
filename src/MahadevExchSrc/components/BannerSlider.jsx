@@ -1,14 +1,71 @@
 /* eslint-disable react/prop-types */
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Pagination, Autoplay } from "swiper/modules";
+import { useDispatch, useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 
 import "swiper/css";
 import "swiper/css/pagination";
-import { useNavigate } from "react-router-dom";
+import { displayAuthModal } from "../../redux/slices/authModalSlice";
+import { prefetchDiamondCasinoOdds } from "../../socketClient";
+
+export const GAME_PROMO_BANNERS = [
+  {
+    url: "/banners/banner-vimaan.jpg",
+    path: "/vimaan",
+    title: "Vimaan",
+    requiresAuth: true,
+  },
+  {
+    url: "/banners/banner-balloon.jpg",
+    path: "/balloon",
+    title: "Balloon",
+    requiresAuth: true,
+  },
+  {
+    url: "/banners/banner-teenpatti.jpg",
+    path: "/casino/99.0010",
+    gameId: "99.0010",
+    title: "20-20 Teen Patti",
+    requiresAuth: true,
+  },
+  {
+    url: "/banners/banner-dragontiger.jpg",
+    path: "/casino/99.0019",
+    gameId: "99.0019",
+    title: "Dragon Tiger",
+    requiresAuth: true,
+  },
+];
 
 const BannerSlider = ({ images = [] }) => {
-    const navigate = useNavigate();
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const isLoggedIn = useSelector((state) => state.user.isLoggedIn);
+  const token = useSelector((state) => state.user.token);
+
   if (!images?.length) return null;
+
+  const handleBannerClick = (img) => {
+    const rawPath = typeof img === "object" ? img?.path : "";
+    if (!rawPath) return;
+
+    const target = rawPath.startsWith("/") ? rawPath : `/${rawPath}`;
+    const hasAuth = Boolean(isLoggedIn || token || localStorage.getItem("token"));
+
+    if (img?.requiresAuth && !hasAuth) {
+      dispatch(displayAuthModal("login"));
+      toast.info(`Please login to play ${img?.title || "this game"}`);
+      return;
+    }
+
+    if (img?.gameId) {
+      prefetchDiamondCasinoOdds(img.gameId);
+    }
+
+    navigate(target);
+  };
 
   return (
     <div
@@ -33,10 +90,10 @@ const BannerSlider = ({ images = [] }) => {
           return (
             <SwiperSlide key={i}>
               <img
-                onClick={() => img?.path && navigate(`/${img.path}`)}
+                onClick={() => handleBannerClick(img)}
                 src={src}
-                alt={`banner-${i}`}
-                className="w-full h-[200px] object-cover rounded-md"
+                alt={img?.title || `banner-${i}`}
+                className="w-full h-[185px] sm:h-[220px] md:h-[260px] object-cover rounded-md cursor-pointer"
                 loading="lazy"
               />
             </SwiperSlide>
