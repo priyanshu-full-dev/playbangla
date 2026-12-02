@@ -1,242 +1,184 @@
-import { useEffect, useRef, useState, useLayoutEffect, useCallback } from "react";
-import { useSelector } from "react-redux";
-import WinPopup from "../../Popup/WinPopup";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { getTeenPattiWinner } from "../WinLogic/CT3030";
+import TimerOverlay from "./TimerOverlay";
+import UniversalCasinoIframe from "../UniversalCasinoIframe";
 
-/** Countdown circle */
-const CountdownCircle = ({ timeLeft, initialTime }) => {
-  const percentage = (timeLeft / initialTime) * 100;
-  const angle = 360 * (percentage / 100);
-  const color = timeLeft > 10 ? "#22c55e" : "#ef4444";
-
-  return (
-    <div className="relative w-12 h-12 m-2">
-      <div className="absolute inset-0 rounded-full border-[6px] border-gray-700" />
-      <div
-        className="absolute inset-0 rounded-full"
-        style={{
-          background: `conic-gradient(${color} ${angle}deg, transparent 0deg)`,
-          WebkitMask:
-            "radial-gradient(circle 70% at center, transparent 71%, black 72%)",
-          mask: "radial-gradient(circle 70% at center, transparent 71%, black 72%)",
-        }}
-      />
-      <div className="absolute inset-[6px] rounded-full bg-black flex items-center justify-center">
-        <span className="text-white font-bold text-sm">
-          {Math.max(0, Math.round(timeLeft))}
-        </span>
-      </div>
-    </div>
-  );
-};
-
-/** Card display that reports when the final image is loaded */
 const CasinoCard = ({ value, id, onLoaded }) => {
   if (!value) return null;
 
-  // "1" means placeholder; 0.webp is the placeholder asset
-  const isPlaceholder = value === "1";
-  const imgSrc = isPlaceholder ? "/cards/0.webp" : `/cards/${value}.webp`;
+  const isPlaceholder = value === "1" || value === "0";
+  const imgSrc = isPlaceholder ? "/card/0.png" : `/card/${value}.png`;
 
-  // Ensure cached images still mark as loaded by checking complete in layout
-  const imgRef = useRef(null);
-
-  useLayoutEffect(() => {
-    if (!isPlaceholder && imgRef.current && imgRef.current.complete) {
-      onLoaded?.(id);
+  const handleLoad = useCallback(() => {
+    if (!isPlaceholder) {
+      onLoaded(id);
     }
-  }, [isPlaceholder, id, onLoaded, imgSrc]);
-
-  const handleLoad = useCallback(
-    (e) => {
-      // Count only the real, revealed card (not the placeholder)
-      if (!isPlaceholder) {
-        onLoaded?.(id);
-      }
-    },
-    [id, isPlaceholder, onLoaded]
-  );
+  }, [id, isPlaceholder, onLoaded]);
 
   return (
     <img
-      ref={imgRef}
       src={imgSrc}
       alt={`Card ${value}`}
       className="w-[23px]"
       onLoad={handleLoad}
-      // eager so it loads as soon as rendered; helps consistent onLoad behavior
       loading="eager"
     />
   );
 };
 
-const CT3030CasinoIframe = ({ gameId, data, setSelfSuspend }) => {
-  const domainDetails = useSelector((state) => state.domainConfig);
-
+const CT3030CasinoIframe = ({ gameId, data, setSelfSuspend, iframeUrl }) => {
   const [round, setRound] = useState(null);
-  const initialTime = useRef(Number(round?.autotime) || 0);
-  const [timeLeft, setTimeLeft] = useState(initialTime.current);
-  const [loaded, setLoaded] = useState(false);
-
-  // Win popup state
+  const [timeLeft, setTimeLeft] = useState(0);
   const [winFlag, setWinFlag] = useState(false);
   const [winData, setWinData] = useState(null);
 
-  // Track which card images are fully loaded (non-placeholder)
-  const [loadedMap, setLoadedMap] = useState({});
+  const initialTimeRef = useRef(0);
+  const startRef = useRef(null);
+  const [loadedCards, setLoadedCards] = useState({});
+
   const markLoaded = useCallback((key) => {
-    setLoadedMap((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
+    setLoadedCards((prev) => ({ ...prev, [key]: true }));
   }, []);
-  const allCardsShown = ["C1", "C2", "C3", "C4", "C5", "C6"].every((k) => loadedMap[k] === true);
 
-  // On incoming data, pick the latest round and reset clock
+  const allCardsShown = ["C1", "C2", "C3", "C4", "C5", "C6"].every(
+    (k) => loadedCards[k] === true,
+  );
+
   useEffect(() => {
-    const newRound = data?.data?.t1?.[0];
-    if (newRound?.mid) {
-      setRound(newRound);
-      const newTime = Number(newRound?.autotime);
-      initialTime.current = newTime;
-      setTimeLeft(newTime);
-    }
-  }, [data]);
+    const mergedRound = {
+      mid: data?.roundId,
+      autotime: data?.seconds || 0,
 
-  // Reset loaded map and popup state when round changes
-  useEffect(() => {
-    setLoadedMap({});
-    setWinFlag(false);
-    setWinData(null);
-  }, [round?.mid]);
+      C1: data?.cardsArr?.PLAYER_A?.card_1,
+      C2: data?.cardsArr?.PLAYER_A?.card_2,
+      C3: data?.cardsArr?.PLAYER_A?.card_3,
 
-  // Countdown using rAF for smooth tick
-  useEffect(() => {
-    let start = Date.now();
-    let rafId;
-
-    const tick = () => {
-      const elapsed = (Date.now() - start) / 1000;
-      const remaining = initialTime.current - elapsed;
-
-      if (remaining <= 0) {
-        setTimeLeft(0);
-        return;
-      }
-
-      setTimeLeft(remaining);
-      rafId = requestAnimationFrame(tick);
+      C4: data?.cardsArr?.PLAYER_B?.card_1,
+      C5: data?.cardsArr?.PLAYER_B?.card_2,
+      C6: data?.cardsArr?.PLAYER_B?.card_3,
     };
 
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
+    if (!mergedRound.mid) return;
+
+    setRound(mergedRound);
+
+    setTimeLeft(Number(mergedRound.autotime));
+  }, [data]);
+
+  useEffect(() => {
+    if (!startRef.current) return;
+
+    let raf;
+    const tick = () => {
+      const elapsed = (Date.now() - startRef.current) / 1000;
+      const remaining = Math.max(0, initialTimeRef.current - elapsed);
+
+      setTimeLeft(remaining);
+
+      if (remaining > 0) {
+        raf = requestAnimationFrame(tick);
+      }
+    };
+
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
   }, [round?.mid]);
 
-  // External self suspend when timer near end
   useEffect(() => {
     setSelfSuspend(timeLeft <= 2);
   }, [timeLeft, setSelfSuspend]);
 
-  // Determine when values are fully revealed (no placeholders)
-  const valuesReady =
-    round?.C1 &&
-    round?.C2 &&
-    round?.C3 &&
-    round?.C4 &&
-    round?.C5 &&
-    round?.C6 &&
-    round?.C1 !== "1" &&
-    round?.C4 !== "1";
-
-  // Show WinPopup only when:
-  // 1) All values are revealed (no placeholder)
-  // 2) All corresponding images have actually loaded and are on screen
   useEffect(() => {
+    if (!round) return;
+
+    const valuesReady =
+      round.C1 &&
+      round.C2 &&
+      round.C3 &&
+      round.C4 &&
+      round.C5 &&
+      round.C6 &&
+      round.C1 !== "1" &&
+      round.C4 !== "1" &&
+      round.C1 !== "0" &&
+      round.C4 !== "0";
+
     if (valuesReady && allCardsShown) {
       const playerA = [round.C1, round.C2, round.C3];
       const playerB = [round.C4, round.C5, round.C6];
-      const win = getTeenPattiWinner(playerA, playerB);
+      const winner = getTeenPattiWinner(playerA, playerB);
 
       if (!winFlag) {
-        setWinData({ win, mid: round.mid });
+        setWinData({ win: winner, mid: round.mid });
         setWinFlag(true);
       }
     } else {
       setWinFlag(false);
       setWinData(null);
     }
-  }, [
-    valuesReady,
-    allCardsShown,
-    round?.C1,
-    round?.C2,
-    round?.C3,
-    round?.C4,
-    round?.C5,
-    round?.C6,
-    round?.mid,
-    winFlag,
-  ]);
+  }, [round, allCardsShown, winFlag]);
 
-  let label = null;
-  if (winData) {
-    if (winData?.win === "A") label = "PLAYER A";
-    else if (winData?.win === "B") label = "PLAYER B";
-    else if (winData?.win === "C") label = "TIE";
-  }
+  const label = winData
+    ? winData.win === "A"
+      ? "PLAYER A"
+      : winData.win === "B"
+        ? "PLAYER B"
+        : "TIE"
+    : null;
 
   return (
     <div className="bg-black aspect-video relative w-full h-full overflow-hidden">
-      {/* Game iframe */}
       <div className="relative w-full aspect-video bg-black">
-        {winFlag && <WinPopup result={winData} label={label} />}
 
-        {/* {!loaded && (
-          <div className="absolute inset-0 flex items-center justify-center text-white">
-            <img
-              src="/casino/universe.gif"
-              alt="universe"
-              className="h-[220px] w-[220px] object-contain"
-            />
-          </div>
-        )} */}
 
-        <iframe
-          src={`https://casino.diamondcricketid.com/swiftdizire/?id=${gameId}&muted`}
-          className="absolute top-0 left-0 w-full h-full border-0"
-          allow="autoplay; fullscreen"
-          onLoad={() => setLoaded(true)}
-          // sandbox="allow-same-origin allow-scripts allow-popups allow-forms allow-autoplay"
+        <UniversalCasinoIframe
+          gameId={gameId || "99.0010"}
+          iframeUrl={iframeUrl}
         />
+        {data?.badgeresult && (
+          <div className="absolute h-[100%] w-[100%] top-0">
+            <div className="absolute left-0 bottom-1/2 w-full p-[5px] box-content flex justify-center z-20"><div className="px-[6px] py-[6px] min-h-[20px] text-[14px] leading-[21px] font-normal text-black uppercase
+          bg-[linear-gradient(-180deg,#fd8f3b_0%,#fd3523_100%)] rounded-[16px_2px]">{data?.badgeresult} WIN</div></div>
+          </div>
+        )}
       </div>
 
-      {/* Overlay */}
-      <div className="absolute inset-0 z-[10] flex flex-col justify-start p-2">
-        {/* Top row with timer */}
+      <div className="absolute inset-0 z-[10] flex flex-col justify-start p-1">
         <div className="flex justify-between items-start">
-          <div>
-            <p className="text-white text-sm font-bold">RID: {round?.mid}</p>
+          <TimerOverlay
+            mid={data?.roundId}
+            gameTime={
+              data?.status === "SUSPEND"
+                ? 0
+                : Number(data?.leftSec)
+            }
+            totalTime={44}
+          />
+        </div>
+      </div>
+
+      {/* Overlay Cards + Timer */}
+      <div className="absolute inset-0 z-[10] w-[120px] h-[127px] flex flex-col justify-start !bg-[#00000066] p-1">
+        <p className="text-white text-[10px] font-bold">
+          RID: {round?.mid || data?.roundId || "---"}
+        </p>
+        {/* Player A */}
+        <div className="flex flex-col">
+          <p className="text-white font-bold text-[12.5px]">PLAYER A</p>
+          <div className="flex gap-1">
+            <CasinoCard value={round?.C1} id="C1" onLoaded={markLoaded} />
+            <CasinoCard value={round?.C2} id="C2" onLoaded={markLoaded} />
+            <CasinoCard value={round?.C3} id="C3" onLoaded={markLoaded} />
           </div>
-          <CountdownCircle timeLeft={timeLeft} initialTime={initialTime.current} />
         </div>
 
-        {/* Player cards */}
-        <div>
-          {/* Player A */}
-          <div className="flex flex-col -mt-[40px]">
-            <p className="text-white font-bold text-[13px]">PLAYER A</p>
-            <div className="flex gap-1">
-              <CasinoCard value={round?.C1} id="C1" onLoaded={markLoaded} />
-              <CasinoCard value={round?.C2} id="C2" onLoaded={markLoaded} />
-              <CasinoCard value={round?.C3} id="C3" onLoaded={markLoaded} />
-            </div>
-          </div>
-
-          {/* Player B */}
-          <div className="flex flex-col">
-            <p className="text-white font-bold text-[13px]">PLAYER B</p>
-            <div className="flex gap-1">
-              <CasinoCard value={round?.C4} id="C4" onLoaded={markLoaded} />
-              <CasinoCard value={round?.C5} id="C5" onLoaded={markLoaded} />
-              <CasinoCard value={round?.C6} id="C6" onLoaded={markLoaded} />
-            </div>
+        {/* Player B */}
+        <div className="flex flex-col">
+          <p className="text-white font-bold text-[12.5px]">PLAYER B</p>
+          <div className="flex gap-1">
+            <CasinoCard value={round?.C4} id="C4" onLoaded={markLoaded} />
+            <CasinoCard value={round?.C5} id="C5" onLoaded={markLoaded} />
+            <CasinoCard value={round?.C6} id="C6" onLoaded={markLoaded} />
           </div>
         </div>
       </div>

@@ -70,7 +70,7 @@ const MarketContainer = ({ market, markets }) => {
   const eventName = searchParams.get("eventName");
   const competitionId = Number(searchParams.get("competitionId"));
 
-  const placedBets = useSelector((state) => state.account.bets);
+  const placedBets = useSelector((state) => state.account.bets || []);
   const placedBetsInThisMarket = placedBets.filter(
     (pb) =>
       pb?.marketId == marketId &&
@@ -333,10 +333,10 @@ export const MarketRunnerContainer = ({
 
         <div
           className={`p-1.5 pr-2  ${
-            runner.status.toLowerCase() != "active" ? "aura-suspended" : ""
+            (runner?.status || "").toLowerCase() != "active" ? "aura-suspended" : ""
           } flex gap-1 flex-grow w-[${isMobile ? "45%" : "70%"}]`}
           data-label={
-            runner.status.toLowerCase() != "active"
+            (runner?.status || "").toLowerCase() != "active"
               ? runner?.status || "Suspended"
               : ""
           }
@@ -419,7 +419,7 @@ export const MarketRunnerContainer = ({
         selectedOdds={selfSelectedOdds}
         setActiveBet={setActiveBet}
         suspendNow={`${
-          runner.status.toLowerCase() != "active" || selfSelectedOdds == 0
+          (runner?.status || "").toLowerCase() != "active" || selfSelectedOdds == 0
             ? "aura-suspended"
             : ""
         }`}

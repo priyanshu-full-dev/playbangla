@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { useSelector } from "react-redux";
-import WinPopup from "../../Popup/WinPopup";
+import UniversalCasinoIframe from "../UniversalCasinoIframe";
+
 
 const BASE_SECONDS = 20;
 
@@ -67,7 +67,7 @@ const parseCardCode = (str) => {
 };
 
 // MAIN COMPONENT -----------------------------------------------------
-const CT3037CasinoIframe = ({ gameId, data }) => {
+const CT3037CasinoIframe = ({ gameId, data, iframeUrl }) => {
   const round = data?.data?.t1?.[0];
 
   const [timeLeft, setTimeLeft] = useState(BASE_SECONDS);
@@ -187,14 +187,19 @@ const CT3037CasinoIframe = ({ gameId, data }) => {
 
       {/* IFRAME */}
       <div className="relative w-full aspect-video bg-black">
-        {winFlag && <WinPopup result={winData} />}
+
         {!loaded && <div className="absolute inset-0 flex items-center justify-center text-white" />}
-        <iframe
-          src={`https://casino.diamondcricketid.com/swiftdizire/?id=andarBahar&muted`}
-          className="absolute top-0 left-0 w-full h-full"
+        <UniversalCasinoIframe
+          gameId={gameId || "3037"}
+          iframeUrl={iframeUrl}
           onLoad={() => setLoaded(true)}
-          allow="autoplay; fullscreen"
         />
+        {data?.badgeresult && (
+          <div className="absolute h-[100%] w-[100%] top-0">
+            <div className="absolute left-0 bottom-1/2 w-full p-[5px] box-content flex justify-center z-20"><div className="px-[6px] py-[6px] min-h-[20px] text-[14px] leading-[21px] font-normal text-black uppercase
+          bg-[linear-gradient(-180deg,#fd8f3b_0%,#fd3523_100%)] rounded-[16px_2px]">{data?.badgeresult} WIN</div></div>
+          </div>
+        )}
       </div>
 
       {/* TOP OVERLAY (RID + TIMER) */}

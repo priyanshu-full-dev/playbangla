@@ -2,8 +2,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { AnimatePresence, motion } from "framer-motion";
 import { FaTrophy } from "react-icons/fa";
-import { selectSiteHeaderColor } from "../../../AsianExchangeSrc/utils/helper/commonSelectors";
-import { getDresult } from "../../../AsianExchangeSrc/api";
+import { selectSiteHeaderColor } from "../../../utils/helper/commonSelectors";
+import { getDresult } from "../../../api";
 
 // ---------- helpers ----------
 const colorToken = (suitOrColor) => {
@@ -70,7 +70,7 @@ const ResultRow = ({ title, columns, isWin }) => {
         .pulse-shadow { animation: pulseShadow 1.5s infinite; border-radius: 50%; }
       `}</style>
       {title && (
-        <div className="font-semibold text-black text-[12px] text-center">
+        <div className="font-bold text-black text-[12px] text-center">
           {title}
         </div>
       )}
@@ -146,13 +146,13 @@ const CTResult3043 = ({ isOpen, onClose, gameId: gmid, result }) => {
     const rows = [
       // WINNER numbers 0..9 flattened as 10 columns for the existing 2-col grid
       {
-  title: "WINNER",
-  columns: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
-  isWin: (i) => {
-    const winIndex = winDigit === "0" ? 9 : Number(winDigit) - 1;
-    return i === winIndex;
-  },
-},
+        title: "WINNER",
+        columns: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
+        isWin: (i) => {
+          const winIndex = winDigit === "0" ? 9 : Number(winDigit) - 1;
+          return i === winIndex;
+        },
+      },
       {
         title: "LINE",
         columns: ["LINE 1", "LINE 2"],
@@ -220,7 +220,7 @@ const CTResult3043 = ({ isOpen, onClose, gameId: gmid, result }) => {
             <div className="overflow-y-auto">
               {/* Round Id */}
               <div className="text-end text-[12px] text-black py-2 px-3">
-                <span className="font-semibold">Round Id: {vm?.roundId || mid}</span>
+                <span className="font-bold">Round Id: {vm?.roundId || mid}</span>
               </div>
 
               {/* Three cards row (no labels) */}

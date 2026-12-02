@@ -13,8 +13,8 @@ import {
   IoChevronBackSharp,
 } from "react-icons/io5";
 
-import { useDispatch, useSelector } from "react-redux";
-import { selectSite, selectSiteLogo } from "../../utils/helper/commonSelectors";
+import { useSelector } from "react-redux";
+import { selectDomainID, selectSite, selectSiteLogo } from "../../utils/helper/commonSelectors";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { getSitesByDomain, SendOtp, signUp } from "../../api";
@@ -22,15 +22,13 @@ import { generatePresignedUrl } from "../../utils/helper/generatePresignedUrl";
 import { t } from "../utils/language";
 
 const SignupModal = ({ onClose }) => {
-  const dispatch = useDispatch();
   const navigate = useNavigate();
   const siteDetails = useSelector(selectSite());
   const siteData = useSelector(selectSite());
+  const reduxDomainId = useSelector(selectDomainID());
   const [showPass, setShowPass] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
-  const [userData, setUserData] = useState(null);
 
-  const [otpSent, setOtpSent] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [passwordError, setPasswordError] = useState("");
   const [params, setParams] = useState({});
@@ -80,7 +78,8 @@ const SignupModal = ({ onClose }) => {
 
   useEffect(() => {
     const queryParams = new URLSearchParams(window.location.search);
-    const referral = queryParams.get("referral");
+    const referral =
+      queryParams.get("reffrel") || queryParams.get("referral");
 
     if (referral) {
       setParams({ referral });
@@ -98,27 +97,58 @@ const SignupModal = ({ onClose }) => {
   useEffect(() => {
     const fetchSiteDetails = async () => {
       try {
+        const envDomain = import.meta.env.VITE_SITE_DOMAIN;
         const domainName =
-          window.location.host.includes("localhost") ||
-          window.location.host.includes("127.0.0.1")
+          envDomain ||
+          (window.location.host.includes("localhost") ||
+          window.location.host.includes("127.0.0.1") ||
+          window.location.host.endsWith(".vercel.app")
             ? "asianexchange.club"
-            : window.location.host;
+            : window.location.host);
         const response = await getSitesByDomain(domainName);
-        const siteDetails = response?.data;
-
-        setUserData(siteDetails);
+        const rawSite = response?.data || {};
+        const fetchedDetails = rawSite?.siteDetails || rawSite;
 
         setFormData((prev) => ({
           ...prev,
           createdBy:
+            rawSite?.createdBy?._id ||
+            fetchedDetails?.createdBy?._id ||
+            fetchedDetails?.createrId ||
             siteDetails?.createdBy?._id ||
-            siteDetails?.siteDetails?.createrId ||
             "6a8d85907a10e78fbbcd5cee",
-          role: siteDetails?.userRoleId || "6a8553b2e180c5acfc1e3fc3",
-          domain: siteDetails?.siteDetails?.domainDetails?._id || "6a85553b526a2dbeb187f070",
-          ownerDomainId: siteDetails?.siteDetails?.admindomainName?._id || "6a85553b526a2dbeb187f071",
-          siteID: siteDetails?.siteDetails?._id || siteDetails?._id || "6a859c4209b8c3333c187921",
-          ...(params.referral && { referredBy: params.referral }),
+          role:
+            rawSite?.userRoleId ||
+            fetchedDetails?.userRoleId ||
+            siteDetails?.userRoleId ||
+            "6a8553b2e180c5acfc1e3fc3",
+          domain:
+            fetchedDetails?.domainDetails?._id ||
+            (typeof fetchedDetails?.domainDetails === "string"
+              ? fetchedDetails.domainDetails
+              : "") ||
+            reduxDomainId ||
+            "6a85553b526a2dbeb187f070",
+          ownerDomainId:
+            fetchedDetails?.admindomainName?._id ||
+            (typeof fetchedDetails?.admindomainName === "string"
+              ? fetchedDetails.admindomainName
+              : "") ||
+            siteDetails?.admindomainName?._id ||
+            "6a85553b526a2dbeb187f071",
+          siteID:
+            fetchedDetails?._id ||
+            rawSite?._id ||
+            siteDetails?._id ||
+            "6a859c4209b8c3333c187921",
+          layout:
+            fetchedDetails?.layout ||
+            siteDetails?.layout ||
+            "asianexchange",
+          ...(params.referral && {
+            referredBy: params.referral,
+            referralKey: params.referral,
+          }),
         }));
       } catch (error) {
         console.error("Failed to fetch site details:", error);
@@ -126,7 +156,7 @@ const SignupModal = ({ onClose }) => {
     };
 
     fetchSiteDetails();
-  }, []);
+  }, [params.referral, reduxDomainId, siteDetails]);
 
   // ---------------- siteID fix ----------------
 
@@ -153,6 +183,7 @@ const SignupModal = ({ onClose }) => {
       setFormData((prev) => ({
         ...prev,
         userName: value,
+        name: value,
       }));
     }
 
@@ -203,11 +234,12 @@ const SignupModal = ({ onClose }) => {
     const hasInvalidSpecialChar = /[^A-Za-z\d@]/.test(password);
 
     if (!strongPasswordRegex.test(password) || hasInvalidSpecialChar) {
-      setPasswordError(
-        "Use 6+ chars: uppercase, lowercase, number, '@' optional.",
-      );
+      const msg = "Use 6+ chars: uppercase, lowercase, number, '@' optional.";
+      setPasswordError(msg);
+      return msg;
     } else {
       setPasswordError("");
+      return "";
     }
   };
 
@@ -216,8 +248,11 @@ const SignupModal = ({ onClose }) => {
   const validate = () => {
     const newErrors = {};
 
-    if (!form.phone.trim()) {
+    const cleanDigits = form.phone.replace(/\D/g, "");
+    if (!cleanDigits) {
       newErrors.phone = "Phone No is mandatory";
+    } else if (cleanDigits.length < 10) {
+      newErrors.phone = "Phone number must be 10 digits";
     }
 
     if (!form.username.trim()) {
@@ -226,6 +261,11 @@ const SignupModal = ({ onClose }) => {
 
     if (!form.password.trim()) {
       newErrors.password = "Password is mandatory";
+    } else {
+      const pwdErr = validatePassword(form.password);
+      if (pwdErr) {
+        newErrors.password = pwdErr;
+      }
     }
 
     if (!form.confirmPassword.trim()) {
@@ -238,14 +278,20 @@ const SignupModal = ({ onClose }) => {
 
     setErrors(newErrors);
 
-    return Object.keys(newErrors).length === 0;
+    return {
+      isValid: Object.keys(newErrors).length === 0,
+      firstError: Object.values(newErrors)[0] || "",
+    };
   };
 
-  // ---------------- send OTP ----------------
+  // ---------------- send OTP (step 1) ----------------
 
   const handleSubmit = async () => {
-    if (!validate()) return;
-    if (passwordError) return;
+    const { isValid, firstError } = validate();
+    if (!isValid) {
+      if (firstError) toast.error(firstError);
+      return;
+    }
 
     const domainId = formData.domain;
     const createdBy = formData.createdBy;
@@ -260,62 +306,91 @@ const SignupModal = ({ onClose }) => {
 
     try {
       const cleanPhone = form.phone.replace(/\D/g, "").slice(-10);
+      const res = await SendOtp({ mobile: cleanPhone });
+
+      const otpOk =
+        res?.success &&
+        res?.data?.success !== false &&
+        !res?.data?.error;
+
+      if (otpOk) {
+        toast.success(res?.data?.message || "OTP sent successfully");
+        setOtp("");
+        setStep("otp");
+      } else {
+        toast.error(
+          res?.data?.message ||
+            res?.data?.error ||
+            "Failed to send OTP",
+        );
+      }
+    } catch (err) {
+      toast.error(
+        err?.response?.data?.message || "Error sending OTP. Please try again.",
+      );
+      console.log(err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // ---------------- confirm OTP & register (step 2) ----------------
+
+  const handleConfirmOtp = async () => {
+    const cleanOtp = String(otp || "").trim();
+    if (!cleanOtp) {
+      toast.error("Please enter OTP");
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      const cleanPhone = form.phone.replace(/\D/g, "").slice(-10);
+      const chosenUsername = form.username.trim() || cleanPhone;
+      const referralCode = form.signupCode.trim() || params.referral || "";
       const payload = {
         ...formData,
         mobile: cleanPhone,
-        userName: cleanPhone,
-        name: cleanPhone,
+        userName: chosenUsername,
+        name: chosenUsername,
         password: form.password.trim(),
         confirmPassword: form.confirmPassword.trim(),
+        otp: cleanOtp,
+        ...(referralCode ? { referralKey: referralCode, referredBy: referralCode } : {}),
       };
-
-      console.log("Signup Payload before sending:", payload);
 
       const response = await signUp(payload);
 
-      if (response?.data?.message === "User created successfully") {
-        toast.success("Registration Successful");
+      const isSignupOk =
+        response?.success &&
+        response?.data?.success !== false &&
+        !response?.data?.error;
+
+      if (
+        isSignupOk ||
+        response?.data?.message === "User created successfully"
+      ) {
+        toast.success(
+          response?.data?.message ||
+            t("Registration Successful", "নিবন্ধন সফল হয়েছে"),
+        );
         onClose();
         navigate("/");
       } else {
-        toast.error(response?.data?.message || "Signup failed");
+        toast.error(
+          response?.data?.message ||
+            response?.data?.error ||
+            response?.message ||
+            "Signup failed",
+        );
       }
     } catch (err) {
       toast.error(err?.response?.data?.message || "Signup failed");
       console.log(err);
+    } finally {
+      setIsLoading(false);
     }
-
-    setIsLoading(false);
-  };
-
-  // ---------------- confirm OTP ----------------
-
-  const handleConfirmOtp = async () => {
-    setIsLoading(true);
-
-    try {
-      const payload = {
-        ...formData,
-        password: form.password,
-        confirmPassword: form.confirmPassword,
-        otp: otp,
-      };
-
-      const response = await signUp(payload);
-
-      if (response?.data?.message === "User created successfully") {
-        toast.success("Registration Successful");
-        onClose();
-        navigate("/");
-      } else {
-        toast.error(response?.data?.message || "Signup failed");
-      }
-    } catch (err) {
-      toast.error("Signup failed");
-      console.log(err);
-    }
-
-    setIsLoading(false);
   };
 
   const [logoUrl, setLogoUrl] = useState(null);
@@ -439,7 +514,7 @@ const SignupModal = ({ onClose }) => {
               </div>
 
               <div className="text-[red] text-[11px] min-h-[13px]">
-                <p className="!mb-1">{errors.password}</p>
+                <p className="!mb-1">{errors.password || passwordError}</p>
               </div>
 
               {/* Confirm Password */}
@@ -485,9 +560,10 @@ const SignupModal = ({ onClose }) => {
 
               {/* Signup */}
               <button
+                type="button"
                 onClick={handleSubmit}
                 disabled={isLoading}
-                className="w-full bg-white text-black font-extrabold py-2 text-[14px] rounded-[8px] mb-1"
+                className="w-full bg-white text-black font-extrabold py-2 text-[14px] rounded-[8px] mb-1 disabled:opacity-60"
               >
                 {isLoading ? t("Sending OTP...", "ওটিপি পাঠানো হচ্ছে...") : t("Sign Up", "সাইন আপ")}
               </button>
@@ -562,8 +638,11 @@ const SignupModal = ({ onClose }) => {
               </p>
 
               <input
+                type="tel"
+                inputMode="numeric"
+                maxLength={6}
                 value={otp}
-                onChange={(e) => setOtp(e.target.value)}
+                onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
                 placeholder="Enter Otp"
                 className="w-full mb-1 bg-transparent border border-white rounded-[8px] px-3 py-2 text-[12px] text-white"
               />
@@ -572,17 +651,20 @@ const SignupModal = ({ onClose }) => {
                 <span>OTP is only valid for 5 minutes</span>
 
                 <button
+                  type="button"
                   onClick={handleSubmit}
-                  className="border border-white px-4 py-1 rounded"
+                  disabled={isLoading}
+                  className="border border-white px-4 py-1 rounded disabled:opacity-60"
                 >
                   Resend OTP
                 </button>
               </div>
 
               <button
+                type="button"
                 onClick={handleConfirmOtp}
                 disabled={isLoading}
-                className="w-full bg-white text-black font-extrabold py-2 text-[14px] rounded-[8px] mb-4 mt-12"
+                className="w-full bg-white text-black font-extrabold py-2 text-[14px] rounded-[8px] mb-4 mt-12 disabled:opacity-60"
               >
                 {isLoading ? "Processing..." : "CONFIRM"}
               </button>

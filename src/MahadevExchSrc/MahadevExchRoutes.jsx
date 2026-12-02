@@ -84,6 +84,15 @@ const GreyhoundMarket = loadable(
 const Greyhound = loadable(
   () => import(/* webpackPrefetch: true */ "./pages/Greyhound"),
 );
+const DiamondCasino = loadable(
+  () => import("../CommonComponents/DiamondCasino"),
+);
+const Vimaan = loadable(() => import("./pages/Vimaan"));
+const Balloon = loadable(() => import("./pages/Balloon"));
+const CasinoLobby = loadable(() => import("./pages/CasinoLobby"));
+const VirtualCasinoPlayer = loadable(
+  () => import("./pages/VirtualCasinoPlayer"),
+);
 
 export const MahadevExchRouter = createBrowserRouter([
   {
@@ -101,6 +110,14 @@ export const MahadevExchRouter = createBrowserRouter([
       {
         path: "/casino-games",
         element: <CasinoGames.Element />,
+      },
+      {
+        path: "/casino/:gameId",
+        element: (
+          <ProtectedRoute>
+            <DiamondCasino.Element />
+          </ProtectedRoute>
+        ),
       },
       {
         path: "/sports/:sport/:type",
@@ -199,5 +216,29 @@ export const MahadevExchRouter = createBrowserRouter([
   {
     path: "/game-lobby",
     element: <GameLobby.Element />,
+  },
+  {
+    path: "/casino-lobby",
+    element: <CasinoLobby.Element />,
+  },
+  {
+    path: "/virtual-casino/play",
+    element: <VirtualCasinoPlayer.Element />,
+  },
+  {
+    path: "/vimaan",
+    element: (
+      <ProtectedRoute>
+        <Vimaan.Element />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/balloon",
+    element: (
+      <ProtectedRoute>
+        <Balloon.Element />
+      </ProtectedRoute>
+    ),
   },
 ]);

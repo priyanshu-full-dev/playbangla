@@ -1,8 +1,8 @@
 import React, { useState, useCallback, useEffect } from "react";
 import { IoInformationCircle } from "react-icons/io5";
 import { useDispatch, useSelector } from "react-redux";
-import PlaceBet from "../../../AuraExchangeSrc/components/PlaceBet";
-import { handleOpenPlaceBet } from "../../../AsianExchangeSrc/redux/slices/placeBetSlice";
+import PlaceBet from "../../AuraPlaceBet";
+import { handleOpenPlaceBet } from "../../../redux/slices/placeBetSlice";
 
 const FullMarketCards2 = ({
     title,
@@ -113,7 +113,7 @@ const FullMarketCards2 = ({
         <div className="w-full border-x border-[#ccc] relative">
             {/* Header */}
             <div
-                className="text-white flex rounded-t-md justify-between items-center px-1 py-1 text-[12px] font-semibold"
+                className="text-white flex rounded-t-md justify-between items-center px-1 py-1 text-[12px] font-bold"
                 style={{
                     background: "linear-gradient(-180deg, #2E4B5E 0%, #243A48 82%)",
                 }}
@@ -139,7 +139,7 @@ const FullMarketCards2 = ({
             {/* Min/Max Header Row */}
             <div className="w-full h-[34px] flex border-b border-[#7e97a7]">
                 <div className="w-[60%] flex justify-center items-center">
-                    <div className="bg-[#bed5d8] px-3 py-1 rounded text-[10px] font-semibold">
+                    <div className="bg-[#bed5d8] px-3 py-1 rounded text-[10px] font-bold">
                         Min/Max {min}-{max}
                     </div>
                 </div>
@@ -187,13 +187,13 @@ const FullMarketCards2 = ({
                         <div key={opt.selectionId}>
                             <div className="flex h-[41px] border-b border-[#7e97a7]">
                                 {/* Player Label */}
-                                <div className="w-[60%] flex flex-col justify-center p-1 font-semibold text-[11px]">
+                                <div className="w-[60%] flex flex-col justify-center p-1 font-bold text-[11px]">
                                     <p>{opt.label}</p>
 
                                     <div className="flex flex-row items-center">
                                         {Math.abs(Number(placedBetCalculation)) !== 0 && (
                                             <p
-                                                className={`flex items-center text-[11px] font-semibold ml-1 ${placedBetCalculation > 0
+                                                className={`flex items-center text-[11px] font-bold ml-1 ${placedBetCalculation > 0
                                                     ? "text-green-600"
                                                     : "text-red-600"
                                                     }`}
@@ -207,7 +207,7 @@ const FullMarketCards2 = ({
 
                                         {activeBet && newCalc ? (
                                             <p
-                                                className={`flex items-center text-[11px] font-semibold ml-1 ${Number(newCalc || 0) + Number(placedBetCalculation) > 0
+                                                className={`flex items-center text-[11px] font-bold ml-1 ${Number(newCalc || 0) + Number(placedBetCalculation) > 0
                                                     ? "text-green-600"
                                                     : "text-red-500"
                                                     }`}
@@ -281,8 +281,9 @@ const FullMarketCards2 = ({
 
                             {/* PlaceBet Box */}
                             {activeOption?.selectionId === opt.selectionId && (
-                                <div className="col-span-2 flex justify-center items-start">
+                                <div className="col-span-2 w-[calc(100%+0.5rem)] -mx-1">
                                     <PlaceBet
+                                        isCasino={true}
                                         sportName="Casino"
                                         sportId={1000}
                                         competitionId={opt.marketId}

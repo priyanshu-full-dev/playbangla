@@ -3,18 +3,28 @@ import { useDispatch, useSelector } from "react-redux";
 import { FaFutbol, FaGavel } from "react-icons/fa";
 import { MdSportsCricket } from "react-icons/md";
 import { setMarketName, setMarketOddsData, setRunningData } from "../../redux/slices/fullmarketSlice";
+import { prefetchAuraOddsData } from "../../socketClient";
 
 const Navbar = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { matches: cricketMatches } = useSelector(
-    (state) => state.matches.cricket,
+    (state) =>
+      state.auraMatches?.cricket?.matches?.data?.length
+        ? state.auraMatches.cricket
+        : state.matches.cricket,
   );
   const { matches: soccerMatches } = useSelector(
-    (state) => state.matches.soccer,
+    (state) =>
+      state.auraMatches?.soccer?.matches?.data?.length
+        ? state.auraMatches.soccer
+        : state.matches.soccer,
   );
   const { matches: tennisMatches } = useSelector(
-    (state) => state.matches.tennis,
+    (state) =>
+      state.auraMatches?.tennis?.matches?.data?.length
+        ? state.auraMatches.tennis
+        : state.matches.tennis,
   );
 
   /* =========================
@@ -51,6 +61,11 @@ const Navbar = () => {
   ].sort((a, b) => sportPriority[a.sportName] - sportPriority[b.sportName]);
 
   const handleClick = (e) => {
+    const targetEventId = e?.exEventId || e?.eventId;
+    const targetSportId = e?.sportId;
+    if (targetSportId && targetEventId) {
+      prefetchAuraOddsData({ sportId: targetSportId, exEventId: targetEventId });
+    }
 
     dispatch(setRunningData(e?.matchRunners));
     dispatch(setMarketName(e?.markets));
@@ -63,9 +78,9 @@ const Navbar = () => {
     );
 
     navigate(
-      `/full-market?eventType=${e?.sportId}&eventId=${e?.eventId}&marketId=${e?.marketId}&joinedMarketIds=${e?.joinedMarketIds}&competitionId=${e?.competitionId}&bm=${e?.bm}&fancy=${e?.fancy}&pc=${e?.pc}&eventName=${encodeURIComponent(
+      `/full-market?eventType=${e?.sportId}&eventId=${targetEventId}&marketId=${e?.marketId}&joinedMarketIds=${e?.joinedMarketIds || targetEventId}&competitionId=${e?.competitionId || e?.legueId}&bm=${e?.bm ?? Boolean(e?.isBookmakers)}&fancy=${e?.fancy ?? Boolean(e?.isFancy)}&pc=${e?.pc ?? Boolean(e?.isSportsbook)}&eventName=${encodeURIComponent(
         e?.eventName,
-      )}&openDate=${e?.openDate}&tv=${e?.tv}`,
+      )}&openDate=${e?.openDate || e?.eventTime}&tv=${e?.tv}`,
     );
   };
   return (

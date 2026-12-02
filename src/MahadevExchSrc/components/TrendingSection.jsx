@@ -1,3 +1,4 @@
+/* eslint-disable react/prop-types */
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Navigation } from "swiper/modules";
 import { useState } from "react";
@@ -13,11 +14,16 @@ import { toast } from "react-toastify";
 import { isMobile } from "react-device-detect";
 
 import { launcherUrl, updateCasinoBalance } from "../../api";
-
+import { displayAuthModal } from "../../redux/slices/authModalSlice";
 import {
   updateAvailableBalance,
   updateUserCasinoBalance,
 } from "../../redux/slices/userSlice";
+import { prefetchDiamondCasinoOdds } from "../../socketClient";
+import {
+  NEXORNG_GAME_CODES,
+  getNexorngGameCode,
+} from "../data/nexorngGamesData";
 
 /* =========================
    CARD SKELETON
@@ -43,6 +49,7 @@ const TrendingSection = ({ title, id, games = [] }) => {
   const { permissionList } = useSelector((state) => state.casinoPermission);
 
   const isLoggedIn = useSelector((state) => state.user.isLoggedIn);
+  const token = useSelector((state) => state.user.token);
   const loginType = useSelector((state) => state.user.loggedInType);
 
   const userData = useSelector((state) => state?.user?.userData);
@@ -53,6 +60,19 @@ const TrendingSection = ({ title, id, games = [] }) => {
 
   const [isProcessing, setIsProcessing] = useState(false);
 
+  const resolveGameId = (game) =>
+    String(game?.id || game?.gameId || game?.eventId || "").trim();
+
+  const resolveGameImage = (game) => {
+    if (game?.img) return game.img;
+    if (game?.url) return game.url;
+    if (Array.isArray(game?.images)) {
+      const square = game.images.find((img) => img?.type === "logo-square")?.url;
+      return square || game.images?.[1]?.url || game.images?.[0]?.url || "";
+    }
+    return "";
+  };
+
   /* =========================
      PLAY GAME
   ========================= */
@@ -60,9 +80,50 @@ const TrendingSection = ({ title, id, games = [] }) => {
   const handlePlayClick = async (game) => {
     if (isProcessing) return;
 
-    setIsProcessing(true);
+    const gameId = resolveGameId(game);
+    const hasAuth = Boolean(isLoggedIn || token || localStorage.getItem("token"));
 
-    const gameId = game?.id;
+    if (!hasAuth) {
+      dispatch(displayAuthModal("login"));
+      toast.info("Please login to play");
+      return;
+    }
+
+    // 1. NexoRNG games -> fullscreen /casino-lobby
+    const isNexorng =
+      Boolean(game?.isNexorng) ||
+      game?.companyName === "NEXORNG" ||
+      game?.menuId === "990" ||
+      Boolean(NEXORNG_GAME_CODES[gameId]);
+
+    if (isNexorng) {
+      const code = getNexorngGameCode(gameId) || game?.code || "vimaanlive";
+      navigate(`/casino-lobby?gameId=${encodeURIComponent(code)}`);
+      return;
+    }
+
+    // 2. Universe Original Crash Games (Vimaan & Balloon)
+    if (gameId === "88.0022") {
+      navigate("/vimaan");
+      return;
+    }
+
+    if (gameId === "88.0023") {
+      navigate("/balloon");
+      return;
+    }
+
+    // 3. Universe Live & Diamond Tables (99.* & 88.*)
+    if (gameId.startsWith("99.") || gameId.startsWith("88.")) {
+      const parts = gameId.split("-");
+      const gid = parts[parts.length - 1];
+      prefetchDiamondCasinoOdds(gid);
+      navigate(`/casino/${gid}`);
+      return;
+    }
+
+    // 4. Legacy external QT casino fallback
+    setIsProcessing(true);
 
     if (loginType === "" || loginType === "demo") {
       toast.error("login with real id");
@@ -70,10 +131,9 @@ const TrendingSection = ({ title, id, games = [] }) => {
       return;
     }
 
-    let amount = userData?.availableBalance - userData?.exposure || 0;
-    let siteCasinoBalance = siteCasinoData?.casinoBalance || 0;
-
-    let finalAmountToDeduct = Math.min(amount, siteCasinoBalance);
+    const amount = (userData?.availableBalance || 0) - (userData?.exposure || 0);
+    const siteCasinoBalance = siteCasinoData?.casinoBalance || 0;
+    const finalAmountToDeduct = Math.max(0, Math.min(amount, siteCasinoBalance));
 
     if (
       finalAmountToDeduct === 0 &&
@@ -96,7 +156,7 @@ const TrendingSection = ({ title, id, games = [] }) => {
     }
 
     const data = {
-      gameId: gameId,
+      gameId,
       playerId: userData?._id || "",
       displayName: userData?.casinoDisplayName || "",
       currency: "INR",
@@ -189,35 +249,43 @@ const TrendingSection = ({ title, id, games = [] }) => {
               </SwiperSlide>
             ))
           : games.map((game, i) => {
-              /* GAME LOCK CHECK */
+              const gameId = resolveGameId(game);
+              const gameImg = resolveGameImage(game);
 
+              /* GAME LOCK CHECK */
               const isGameLocked = permissionList?.some(
                 (item) =>
                   item.type === "game" &&
-                  item.gameId?.toLowerCase() === game?.id?.toLowerCase()
+                  item.gameId?.toLowerCase() === gameId.toLowerCase(),
               );
 
               if (isGameLocked) return null;
 
               return (
-                <SwiperSlide key={game.eventId || i} className="!w-[126px]">
+                <SwiperSlide key={game._id || gameId || i} className="!w-[126px]">
                   <div
+                    onMouseEnter={() => {
+                      if (gameId.startsWith("99.") || gameId.startsWith("88.")) {
+                        prefetchDiamondCasinoOdds(gameId);
+                      }
+                    }}
                     onClick={(e) => {
                       e.stopPropagation();
                       handlePlayClick(game);
                     }}
                     className="flex flex-col w-[126px] cursor-pointer"
                   >
-                    <div className="relative rounded-[10px] overflow-hidden w-[126px] h-[168px]">
+                    <div className="relative rounded-[10px] overflow-hidden w-[126px] h-[168px] bg-[#2a2a2a]">
                       <img
-                        src={game.img}
-                        alt={game.eventName}
+                        src={gameImg}
+                        alt={game.name || game.eventName || "Casino Game"}
+                        loading="lazy"
                         className="w-full h-full object-cover"
                       />
                     </div>
 
                     <p className="text-center text-[10px] text-gray-300 font-semibold mt-2 truncate">
-                      {game.name}
+                      {game.name || game.eventName}
                     </p>
                   </div>
                 </SwiperSlide>

@@ -22,7 +22,7 @@ const LOCK = () => (
 );
 
 export default function FullMarketCard3037({ data = [], isSuspended }) {
-    
+
   // --------------------------------------------------------
   // NORMALIZE DATA
   // --------------------------------------------------------
@@ -62,14 +62,13 @@ export default function FullMarketCard3037({ data = [], isSuspended }) {
         <div className="text-[12px] font-bold">{label}</div>
 
         <div
-          className={`w-full h-[55px] rounded-md mt-1 flex items-center justify-center ${
-            locked ? "bg-[#3d4c5a]" : "bg-[#1d65a1]"
-          }`}
+          className={`w-full h-[55px] rounded-md mt-1 flex items-center justify-center ${locked ? "bg-[#3d4c5a]" : "bg-[#1d65a1]"
+            }`}
         >
           {locked ? <LOCK /> : <span className="text-white font-bold">0</span>}
         </div>
 
-        <div className="text-[12px] font-semibold mt-1">0</div>
+        <div className="text-[12px] font-bold mt-1">0</div>
       </div>
     );
   };
@@ -83,9 +82,8 @@ export default function FullMarketCard3037({ data = [], isSuspended }) {
     return (
       <div className="flex flex-col items-center w-[80px]">
         <div
-          className={`w-full h-[55px] flex items-center justify-center rounded-md ${
-            locked ? "bg-[#24323f]" : "bg-[#1d65a1]"
-          }`}
+          className={`w-full h-[55px] flex items-center justify-center rounded-md ${locked ? "bg-[#24323f]" : "bg-[#1d65a1]"
+            }`}
         >
           {locked ? (
             <LOCK />
@@ -104,7 +102,7 @@ export default function FullMarketCard3037({ data = [], isSuspended }) {
   // --------------------------------------------------------
   // CARDS (A–K)
   // --------------------------------------------------------
-  const cardList = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+  const cardList = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
 
   return (
     <div className="w-full bg-[#efefef] p-2 select-none">
@@ -162,9 +160,8 @@ export default function FullMarketCard3037({ data = [], isSuspended }) {
           <div key={i} className="flex flex-col items-center">
             <img
               src={cardImg[c]}
-              className={`w-[35px] h-[50px] rounded shadow ${
-                isSuspended ? "opacity-40" : ""
-              }`}
+              className={`w-[35px] h-[50px] rounded shadow ${isSuspended ? "opacity-40" : ""
+                }`}
             />
             {isSuspended && (
               <div className="absolute flex items-center justify-center w-[35px] h-[50px]">

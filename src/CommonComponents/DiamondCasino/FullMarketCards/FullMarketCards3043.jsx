@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { handleOpenPlaceBet } from "../../../AsianExchangeSrc/redux/slices/placeBetSlice";
-import PlaceBet from "../../../AuraExchangeSrc/components/PlaceBet";
+import { handleOpenPlaceBet } from "../../../redux/slices/placeBetSlice";
+import PlaceBet from "../../AuraPlaceBet";
 
 /* Styles */
 const FS_LINE_NUMBERS = "text-base";
@@ -24,7 +24,7 @@ const SectionHeader = ({ title }) => (
 
 const MinMaxBar = ({ min, max }) => (
   <div className="bg-[#d1d5db] px-3 py-1.5 flex justify-end">
-    <span className="text-xs font-semibold text-gray-700">
+    <span className="text-xs font-bold text-gray-700">
       Min/Max {min} - {max}
     </span>
   </div>
@@ -90,7 +90,7 @@ const FullMarketCards3043 = ({
       };
     });
     return map;
-  }, [data]); 
+  }, [data]);
 
   /* Winner (prefer parent options) */
   const winnerData = useMemo(() => {
@@ -158,7 +158,7 @@ const FullMarketCards3043 = ({
         index: idx,
       })),
     };
-  }, [customOptions, dataMap, eventId]); 
+  }, [customOptions, dataMap, eventId]);
 
   /* Line (prefer parent options) */
   const lineData = useMemo(() => {
@@ -173,7 +173,7 @@ const FullMarketCards3043 = ({
         value: o?.odds?.back?.value || 0,
         index: idx,
       }));
-      const options = sec.options.map((o,idx) => ({
+      const options = sec.options.map((o, idx) => ({
         ...o,
         market: "LINE",
         marketId: `${eventId}-LINE`,
@@ -237,7 +237,7 @@ const FullMarketCards3043 = ({
         index: idx,
       })),
     };
-  }, [customOptions, dataMap, eventId]); 
+  }, [customOptions, dataMap, eventId]);
 
   /* Odd/Even (prefer parent options) */
   const oddEvenData = useMemo(() => {
@@ -252,7 +252,7 @@ const FullMarketCards3043 = ({
         value: o?.odds?.back?.value || 0,
         index: idx,
       }));
-      const options = sec.options.map((o,idx) => ({
+      const options = sec.options.map((o, idx) => ({
         ...o,
         market: "ODD_EVEN",
         marketId: `${eventId}-ODD_EVEN`,
@@ -316,12 +316,12 @@ const FullMarketCards3043 = ({
         index: idx,
       })),
     };
-  }, [customOptions, dataMap, eventId]); 
+  }, [customOptions, dataMap, eventId]);
 
   /* P/L helpers (ported) */
   const calculatePLDetail = useCallback(
     (opt) => {
-      
+
       const filteredBets = placedBets.filter(
         (pb) =>
           pb.marketId === opt.marketId &&
@@ -360,31 +360,31 @@ const FullMarketCards3043 = ({
       return Number(Number(netSigned).toFixed(0));
     },
     [placedBets]
-  ); 
+  );
 
   const getShownPLDetail = (opt) => {
     const baseNet = Number(calculatePLDetail(opt) || 0);
     const profitSum = baseNet > 0 ? baseNet : 0;
     const lossSum = baseNet < 0 ? Math.abs(baseNet) : 0;
     return { net: baseNet, profitSum, lossSum };
-  }; 
+  };
 
-const computeActiveDelta = useCallback(
-  (runnerSelId, marketId) => {
-    if (!activeBet) return null;
-    // Only affect same market
-    if (String(activeBet.marketId) !== String(marketId)) return null;
+  const computeActiveDelta = useCallback(
+    (runnerSelId, marketId) => {
+      if (!activeBet) return null;
+      // Only affect same market
+      if (String(activeBet.marketId) !== String(marketId)) return null;
 
-    const sameRunner = String(runnerSelId) === String(activeBet.selectionId);
+      const sameRunner = String(runnerSelId) === String(activeBet.selectionId);
 
-    if (sameRunner && activeBet.type === "Back") return Number(activeBet.favourMargin || 0);
-    if (sameRunner && activeBet.type === "Lay") return Number(activeBet.againstMargin || 0);
-    if (!sameRunner && activeBet.type === "Back") return Number(activeBet.againstMargin || 0);
-    if (!sameRunner && activeBet.type === "Lay") return Number(activeBet.favourMargin || 0);
-    return null;
-  },
-  [activeBet]
-);
+      if (sameRunner && activeBet.type === "Back") return Number(activeBet.favourMargin || 0);
+      if (sameRunner && activeBet.type === "Lay") return Number(activeBet.againstMargin || 0);
+      if (!sameRunner && activeBet.type === "Back") return Number(activeBet.againstMargin || 0);
+      if (!sameRunner && activeBet.type === "Lay") return Number(activeBet.favourMargin || 0);
+      return null;
+    },
+    [activeBet]
+  );
 
 
   /* Bet drawer logic aligned with FullMarketCards4 (market-scoped ids + live preview) */
@@ -436,11 +436,11 @@ const computeActiveDelta = useCallback(
       setActiveSection(market);
       setActiveKey(label);
       try {
-        dispatch(handleOpenPlaceBet({ ...props, betBoxBgColor: "red" }));
-      } catch {}
+        dispatch(handleOpenPlaceBet({ ...props, betBoxBgColor: "#72bbef" }));
+      } catch { }
     },
     [dispatch, eventId, eventNames, activeSection, activeKey, drawerProps]
-  ); 
+  );
 
   /* Close drawer when suspended */
   useEffect(() => {
@@ -450,7 +450,7 @@ const computeActiveDelta = useCallback(
       setDrawerProps(null);
       setActiveBet(null);
     }
-  }, [isSuspended]); 
+  }, [isSuspended]);
 
   /* Detect outside click to close drawer */
   useEffect(() => {
@@ -464,23 +464,23 @@ const computeActiveDelta = useCallback(
     };
     document.addEventListener("click", handler);
     return () => document.removeEventListener("click", handler);
-  }, []); 
+  }, []);
 
   /* Winner row mapping for inline drawer */
   const winnerRowOf = (n) => {
     const order = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
     const i = order.indexOf(n);
     return i >= 0 && i < 5 ? 0 : 1;
-  }; 
+  };
 
   return (
     <div ref={containerRef} className="w-full space-y-3">
       {/* WINNER */}
-      
-        <div className="bg-white rounded-lg overflow-hidden border border-gray-300">
-          <SectionHeader title={winnerData.title} />
-          <MinMaxBar min={winnerData.min} max={winnerData.max} />
-          <SectionWithOverlay suspended={isSuspended || winnerData.suspended}>
+
+      <div className="bg-white rounded-lg overflow-hidden border border-gray-300">
+        <SectionHeader title={winnerData.title} />
+        <MinMaxBar min={winnerData.min} max={winnerData.max} />
+        <SectionWithOverlay suspended={isSuspended || winnerData.suspended}>
           <div className="grid grid-cols-5">
             {winnerData.options.map((opt, idx) => {
               const keyLabel = opt.number ?? opt.label;
@@ -525,7 +525,7 @@ const computeActiveDelta = useCallback(
                     <span style={{ fontFamily: "casinoNumFont", fontSize: 38 }}>
                       {keyLabel}
                     </span>
-                    <span className="text-xs font-semibold flex gap-2 items-center">
+                    <span className="text-xs font-bold flex gap-2 items-center">
                       {profitSum > 0 && <span className="text-green-600">P {profitSum}</span>}
                       {lossSum > 0 && <span className="text-red-600">L {lossSum}</span>}
                       {combined !== null && (
@@ -545,16 +545,16 @@ const computeActiveDelta = useCallback(
                             drawerProps.setActiveBet((prev) =>
                               prev
                                 ? {
-                                    ...prev,
-                                    favourMargin: Number(favourMargin || 0),
-                                    againstMargin: Number(againstMargin || 0),
-                                  }
+                                  ...prev,
+                                  favourMargin: Number(favourMargin || 0),
+                                  againstMargin: Number(againstMargin || 0),
+                                }
                                 : {
-                                    selectionId: drawerProps.selectionId,
-                                    type: drawerProps.betType || "Back",
-                                    favourMargin: Number(favourMargin || 0),
-                                    againstMargin: Number(againstMargin || 0),
-                                  }
+                                  selectionId: drawerProps.selectionId,
+                                  type: drawerProps.betType || "Back",
+                                  favourMargin: Number(favourMargin || 0),
+                                  againstMargin: Number(againstMargin || 0),
+                                }
                             );
                         }}
                       />
@@ -564,15 +564,15 @@ const computeActiveDelta = useCallback(
               );
             })}
           </div>
-          </SectionWithOverlay>
-        </div>
+        </SectionWithOverlay>
+      </div>
 
       {/* LINE */}
-      
-        <div className="bg-white rounded-lg overflow-hidden border border-gray-300">
-          <SectionHeader title={lineData.title} />
-          <MinMaxBar min={lineData.min} max={lineData.max} />
-          <SectionWithOverlay suspended={isSuspended || lineData.suspended}>
+
+      <div className="bg-white rounded-lg overflow-hidden border border-gray-300">
+        <SectionHeader title={lineData.title} />
+        <MinMaxBar min={lineData.min} max={lineData.max} />
+        <SectionWithOverlay suspended={isSuspended || lineData.suspended}>
           <div className="grid grid-cols-2">
             {lineData.options.map((opt, idx) => {
               const isActive = activeSection === "LINE" && activeKey === opt.label;
@@ -608,10 +608,10 @@ const computeActiveDelta = useCallback(
                     <span style={{ fontFamily: "casinoNumFont", fontSize: 40 }}>
                       {opt.label}
                     </span>
-                    <span className={`${FS_LINE_NUMBERS} font-semibold text-[#1e3a5f]`}>
+                    <span className={`${FS_LINE_NUMBERS} font-bold text-[#1e3a5f]`}>
                       {opt.numbers}
                     </span>
-                    <span className="text-xs font-semibold mt-1 flex gap-2 items-center">
+                    <span className="text-xs font-bold mt-1 flex gap-2 items-center">
                       {profitSum > 0 && <span className="text-green-600">P {profitSum}</span>}
                       {lossSum > 0 && <span className="text-red-600">L {lossSum}</span>}
                       {combined !== null && (
@@ -631,16 +631,16 @@ const computeActiveDelta = useCallback(
                             drawerProps.setActiveBet((prev) =>
                               prev
                                 ? {
-                                    ...prev,
-                                    favourMargin: Number(favourMargin || 0),
-                                    againstMargin: Number(againstMargin || 0),
-                                  }
+                                  ...prev,
+                                  favourMargin: Number(favourMargin || 0),
+                                  againstMargin: Number(againstMargin || 0),
+                                }
                                 : {
-                                    selectionId: drawerProps.selectionId,
-                                    type: drawerProps.betType || "Back",
-                                    favourMargin: Number(favourMargin || 0),
-                                    againstMargin: Number(againstMargin || 0),
-                                  }
+                                  selectionId: drawerProps.selectionId,
+                                  type: drawerProps.betType || "Back",
+                                  favourMargin: Number(favourMargin || 0),
+                                  againstMargin: Number(againstMargin || 0),
+                                }
                             );
                         }}
                       />
@@ -650,15 +650,15 @@ const computeActiveDelta = useCallback(
               );
             })}
           </div>
-          </SectionWithOverlay>
-        </div>
+        </SectionWithOverlay>
+      </div>
 
       {/* ODD/EVEN */}
-      
-        <div className="bg-white rounded-lg overflow-hidden border border-gray-300">
-          <SectionHeader title={oddEvenData.title} />
-          <MinMaxBar min={oddEvenData.min} max={oddEvenData.max} />
-          <SectionWithOverlay suspended={isSuspended || oddEvenData.suspended}>
+
+      <div className="bg-white rounded-lg overflow-hidden border border-gray-300">
+        <SectionHeader title={oddEvenData.title} />
+        <MinMaxBar min={oddEvenData.min} max={oddEvenData.max} />
+        <SectionWithOverlay suspended={isSuspended || oddEvenData.suspended}>
           <div className="grid grid-cols-2">
             {oddEvenData.options.map((opt, idx) => {
               const isActive = activeSection === "ODD_EVEN" && activeKey === opt.label;
@@ -694,10 +694,10 @@ const computeActiveDelta = useCallback(
                     <span style={{ fontFamily: "casinoNumFont", fontSize: 40 }}>
                       {opt.label}
                     </span>
-                    <span className={`${FS_LINE_NUMBERS} font-semibold text-[#1e3a5f]`}>
+                    <span className={`${FS_LINE_NUMBERS} font-bold text-[#1e3a5f]`}>
                       {opt.numbers}
                     </span>
-                    <span className="text-xs font-semibold mt-1 flex gap-2 items-center">
+                    <span className="text-xs font-bold mt-1 flex gap-2 items-center">
                       {profitSum > 0 && <span className="text-green-600">P {profitSum}</span>}
                       {lossSum > 0 && <span className="text-red-600">L {lossSum}</span>}
                       {combined !== null && (
@@ -717,16 +717,16 @@ const computeActiveDelta = useCallback(
                             drawerProps.setActiveBet((prev) =>
                               prev
                                 ? {
-                                    ...prev,
-                                    favourMargin: Number(favourMargin || 0),
-                                    againstMargin: Number(againstMargin || 0),
-                                  }
+                                  ...prev,
+                                  favourMargin: Number(favourMargin || 0),
+                                  againstMargin: Number(againstMargin || 0),
+                                }
                                 : {
-                                    selectionId: drawerProps.selectionId,
-                                    type: drawerProps.betType || "Back",
-                                    favourMargin: Number(favourMargin || 0),
-                                    againstMargin: Number(againstMargin || 0),
-                                  }
+                                  selectionId: drawerProps.selectionId,
+                                  type: drawerProps.betType || "Back",
+                                  favourMargin: Number(favourMargin || 0),
+                                  againstMargin: Number(againstMargin || 0),
+                                }
                             );
                         }}
                       />
@@ -736,8 +736,8 @@ const computeActiveDelta = useCallback(
               );
             })}
           </div>
-          </SectionWithOverlay>
-        </div>
+        </SectionWithOverlay>
+      </div>
     </div>
   );
 };

@@ -1,186 +1,131 @@
-import React, { useState } from "react";
-import CT3058CasinoIframe from "../CasinoIframe/CT3058";
-import FullMarketCards2 from "../FullMarketCards/FullMarketCards2";
-import Lucky7 from "../Result/Lucky7";
+import React, { useEffect, useRef, useState } from "react";
 import CT3031CasinoIframe from "../CasinoIframe/CT3031";
 import FullMarketCards3031 from "../FullMarketCards/FullMarketCard3031";
 import TeenpattiOneDay from "../Result/TeenpattiOneDay";
 
-function CT3031({ gameId, data, socketDis }) {
-  
+function CT3031({ gameId, data, socketDis, result, iframeUrl }) {
   const [selectedResult, setSelectedResult] = useState(null);
   const [showTeen, setShowTeen] = useState(false);
   const [selfSuspend, setSelfSuspend] = useState(false);
 
-  const defaultCardProps = {
-    layout: "row",
-    bgColor: "#72bbef",
-    cardWidth: "110px",
-    cardPadding: "4px 0",
-    shadow: "0 2px 7px 1px #67828be6",
-    labelColor: "black",
-    oddsColor: "black",
-    valueColor: "black",
-  };
-
-  const gameData = Array.isArray(data) ? data : data?.data?.t2 || [];
-  
-  const isSuspended = gameData?.[0]?.gstatus === "0" || socketDis;
-  const roundId = gameData?.[0]?.mid;
-
-
-  const t2 = gameData;
-  
-  // 🧠 Convert to customOdds format dynamically
-  const customOdds = {};
-  
-  // t2.forEach(item => {
-  //   // Normalize key name (case-insensitive consistent)
-  //   const key = item.nation.trim().toUpperCase();
-  
-  //   // Only include entries where both odds or sizes exist (optional)
-  //   if (item.b1 !== "0" || item.l1 !== "0") {
-  //     customOdds[key] = {
-  //       back: {
-  //         odds: parseFloat(item.b1) || 0,
-  //         value: parseFloat(item.bs1) || 0,
-  //       },
-  //       lay: {
-  //         odds: parseFloat(item.l1) || 0,
-  //         value: parseFloat(item.ls1) || 0,
-  //       },
-  //     };
-  //   }
-  // });
-  const t1Desc = data?.data?.t1?.[0]?.desc;
-  const isCustomOddsActive = t1Desc === "1,1,1,1,1,1";
-
-  t2.forEach(item => {
-    const key = item.nation?.trim()?.toUpperCase() || "";
-    if (isCustomOddsActive && item.gstatus=="1") {
-      customOdds[key] = {
-        back: {
-          odds: 1.98,
-          value: 30000,
-        },
-        lay: {
-          odds: 0,
-          value: 30000,
-        },
-      };
-    } else {
-      // 🧩 Normal odds assignment
-      if (item.b1 !== "0" || item.l1 !== "0") {
-        customOdds[key] = {
-          back: {
-            odds: parseFloat(item.b1) || 0,
-            value: parseFloat(item.bs1) || 0,
-          },
-          lay: {
-            odds: parseFloat(item.l1) || 0,
-            value: parseFloat(item.ls1) || 0,
-          },
-        };
-      }
-    }
-  });
-
-  const groups = {
-    WINNER: {
-      "PLAYER A": { label: "PLAYER A" },
-      "PLAYER B": { label: "PLAYER B" },
-    },
-  };
-
-
-  const groupedOptions = Object.entries(groups).map(
-    ([title, nations], groupIndex) => {
-      
-      const options = Object.keys(nations).map((nation) => {
-        const item =
-        t2.find(
-          (g) =>
-            g.nation?.trim().toLowerCase() === nation?.trim().toLowerCase()
-        ) || {};
-        
-      const config = nations[nation];
-      const custom = customOdds[nation] || {};
-        
-        return {
-          label: config.label,
-          back: {
-            odds: custom.back?.odds ?? item.rate ?? "-",
-            value: custom.back?.value ?? item.bs1 ?? "-",
-          },
-          lay: {
-            odds: custom.lay?.odds ?? item.rate ?? "-",
-            value: custom.lay?.value ?? item.bs1 ?? "-",
-          },
-          selectionId: `${item.sid}`,
-          marketId: `${gameId}${groupIndex + 1}`,
-          market: title,
-          mid: roundId ,
-          gstatus: item.gstatus ?? "0",
-          gameId:"3031"
-        };
-      });
-
-      return { title, options };
-    }
+  const iframeWrapperRef = useRef(null);
+  const [iframeHeight, setIframeHeight] = useState(
+    typeof window !== "undefined"
+      ? Math.min(320, Math.round((window.innerWidth * 9) / 16))
+      : 220,
   );
 
+  useEffect(() => {
+    const updateHeight = () => {
+      if (iframeWrapperRef.current) {
+        setIframeHeight(iframeWrapperRef.current.offsetHeight);
+      }
+    };
+
+    updateHeight();
+
+    const resizeObserver = new ResizeObserver(updateHeight);
+
+    if (iframeWrapperRef.current) {
+      resizeObserver.observe(iframeWrapperRef.current);
+    }
+
+    window.addEventListener("resize", updateHeight);
+
+    return () => {
+      resizeObserver.disconnect();
+      window.removeEventListener("resize", updateHeight);
+    };
+  }, []);
+
+  const market = data?.marketArr?.[0];
+
+  const roundId = data?.roundId;
+
+  const playerA = market?.runners?.[0];
+  const playerB = market?.runners?.[1];
+
+  const mapRunner = (runner) => ({
+    label: market?.runnersName?.[runner?.selectionId],
+
+    back: {
+      odds: runner?.price?.back?.[0]?.price || 0,
+      value: runner?.price?.back?.[0]?.size || 0,
+    },
+
+    lay: {
+      odds: runner?.price?.lay?.[0]?.price || 0,
+      value: runner?.price?.lay?.[0]?.size || 0,
+    },
+
+    selectionId: runner?.selectionId,
+    marketId: market?.marketId,
+    mid: roundId,
+
+    gstatus: runner?.status,
+
+    gameId: gameId,
+  });
+
+  const options = [mapRunner(playerA), mapRunner(playerB)];
+
+  /* ================= GLOBAL SUSPEND ================= */
+  const isSuspended = data?.status === "SUSPEND";
 
   return (
-    <div className="relative w-full">
-      <div className="relative w-full h-full overflow-hidden">
+    <div className="w-full">
+      <div
+        ref={iframeWrapperRef}
+        className="fixed top-[56px] left-0 right-0 z-50 bg-white"
+      >
         <CT3031CasinoIframe
           gameId={gameId}
           data={data}
           setSelfSuspend={(bool) => setSelfSuspend(bool)}
+          winner={result?.[0]?.winner}
+          iframeUrl={iframeUrl}
         />
       </div>
 
-      {groupedOptions.map(
-        (group, idx) =>
-          group.options?.length > 0 && (
-            <FullMarketCards3031
-              key={idx}
-              title={group.title}
-              options={group.options}
-              min={50}
-              max={25000}
-              {...defaultCardProps}
-              eventId={gameId}
-              eventNames={"teen"}
-              isSuspended={isSuspended || gameData.length === 0 || selfSuspend}
-              // suspendRunner={true}
-            />
-          )
-      )}
+      <div style={{ paddingTop: `${iframeHeight + 2}px` }}>
+        <FullMarketCards3031
+          title="WINNER"
+          options={options}
+          min={market?.min || 100}
+          max={market?.max || 500000}
+          eventId={gameId}
+          eventNames={"1DAY TEEN PATTI"}
+          isSuspended={isSuspended}
+          suspendRunner={true}
+          roundId={roundId}
+        />
+      </div>
 
-      {/* 🕹️ Recent Results */}
-      {Array.isArray(data?.data?.results) && data?.data.results.length > 0 && (
-        <div className="bg-black px-2 flex justify-start items-center overflow-x-scroll max-w-[100vw] mt-2 py-4 max-[575px]:py-0 overflow-y-hidden">
-          <p className="text-white font-bold text-[0.9rem] max-[500px]:text-[0.8rem] max-[575px]:min-w-24">
+      {Array.isArray(result) && result.length > 0 && (
+        <div className="bg-black h-[42px] px-2.5 flex items-center w-full mt-1 select-none overflow-hidden">
+          <p className="text-white font-bold text-[14px] sm:text-[15px] whitespace-nowrap shrink-0 pr-2.5">
             Recent Result
           </p>
-          <div className="flex gap-2 pl-2 grow">
-            
-            {data?.data.results.map((item, index) => (
-              
+          <div
+            className="flex items-center gap-[9px] overflow-x-auto overflow-y-hidden grow min-w-0 [&::-webkit-scrollbar]:hidden"
+            style={{
+              scrollbarWidth: "none",
+              msOverflowStyle: "none",
+            }}
+          >
+            {result.map((item, index) => (
               <button
-                key={index}
+                key={item?.roundId || index}
+                type="button"
                 onClick={() => {
                   setSelectedResult(item);
                   setShowTeen(true);
                 }}
-                className={`${
-                  item?.result == "A"
-                    ? "bg-[#72bbef]"
-                    : "bg-[#f9a9ba]"
-                } w-8 h-6 rounded-l-[20px] my-[4px] rounded-r-[20px] text-black font-bold grid place-items-center max-[550px]:text-[0.8rem]`}
+                className={`w-[32px] h-[28px] rounded-full text-black font-bold text-[12px] flex items-center justify-center shrink-0 active:scale-95 transition-transform shadow-sm cursor-pointer ${
+                  item?.winner === "A" ? "bg-[#72bbef]" : "bg-[#f9a9ba]"
+                }`}
               >
-                {item?.result == "A" ? "A"  : "B"}
+                {item?.winner}
               </button>
             ))}
           </div>

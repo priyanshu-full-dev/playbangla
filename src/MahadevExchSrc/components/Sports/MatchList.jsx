@@ -11,6 +11,7 @@ import { Premiumcricket } from "../../../utils/helper/commonSelectors";
 import { BsFillPinFill } from "react-icons/bs";
 import { MdOutlineAlarmOn } from "react-icons/md";
 import LiveIocn from "../../../../public/SportsIcon/LiveIocn";
+import { prefetchAuraOddsData } from "../../../socketClient";
 
 const OddsBox = ({ value, type, hasChanged }) => (
   <div
@@ -153,9 +154,20 @@ export default function MatchList({ matches }) {
 
         return (
           <div
-            key={e?.eventId}
+            key={e?.exEventId || e?.eventId}
             className="bg-white p-3  cursor-pointer border-b border-[#00000033]"
+            onMouseEnter={() =>
+              prefetchAuraOddsData({
+                sportId: e?.sportId,
+                exEventId: e?.exEventId || e?.eventId,
+              })
+            }
             onClick={() => {
+              const targetEventId = e?.exEventId || e?.eventId;
+              prefetchAuraOddsData({
+                sportId: e?.sportId,
+                exEventId: targetEventId,
+              });
               dispatch(setRunningData(e?.matchRunners));
               dispatch(setMarketName(e?.markets));
 
@@ -167,9 +179,9 @@ export default function MatchList({ matches }) {
               );
 
               navigate(
-                `/full-market?eventType=${e?.sportId}&eventId=${e?.eventId}&marketId=${e?.marketId}&joinedMarketIds=${e?.joinedMarketIds}&competitionId=${e?.competitionId}&bm=${e?.bm}&fancy=${e?.fancy}&pc=${e?.pc}&eventName=${encodeURIComponent(
+                `/full-market?eventType=${e?.sportId}&eventId=${targetEventId}&marketId=${e?.marketId}&joinedMarketIds=${e?.joinedMarketIds || targetEventId}&competitionId=${e?.competitionId || e?.legueId}&bm=${e?.bm ?? Boolean(e?.isBookmakers)}&fancy=${e?.fancy ?? Boolean(e?.isFancy)}&pc=${e?.pc ?? Boolean(e?.isSportsbook)}&eventName=${encodeURIComponent(
                   e?.eventName,
-                )}&openDate=${e?.openDate}&tv=${e?.tv}`,
+                )}&openDate=${e?.openDate || e?.eventTime}&tv=${e?.tv}`,
               );
             }}
           >

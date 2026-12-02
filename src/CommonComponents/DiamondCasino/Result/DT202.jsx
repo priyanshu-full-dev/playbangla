@@ -2,62 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { AnimatePresence, motion } from "framer-motion";
 import { FaTrophy } from "react-icons/fa";
-import { selectSiteHeaderColor } from "../../../AsianExchangeSrc/utils/helper/commonSelectors";
-import { getDresult } from "../../../AsianExchangeSrc/api";
-
-// ---------- helpers ----------
-const HAND_LABEL = { D: "DRAGON", T: "TIGER", L: "LION" };
-
-const colorToken = (suitOrColor) => {
-  const s = String(suitOrColor || "").toLowerCase();
-  if (s === "heart" || s === "diamond" || s === "red") return "RED";
-  if (s === "spade" || s === "club" || s === "black") return "BLACK";
-  return null;
-};
-
-const toRankValue = (v) => {
-  if (v == null) return null;
-  if (typeof v === "number") return v;
-  const t = String(v).toUpperCase();
-  if (t === "A") return 1;
-  if (t === "J") return 11;
-  if (t === "Q") return 12;
-  if (t === "K") return 13;
-  const n = parseInt(t, 10);
-  return Number.isFinite(n) ? n : null;
-};
-
-const parityOfRank = (rank) => (rank % 2 === 0 ? "EVEN" : "ODD");
-
-// Build exact card row (A..K) for a hand
-const buildExactRow = (handName, actualRank) => {
-  const seq = [1,2,3,4,5,6,7,8,9,10,11,12,13];
-  const labels = [
-    `${handName} A`, `${handName} 2`, `${handName} 3`, `${handName} 4`,
-    `${handName} 5`, `${handName} 6`, `${handName} 7`, `${handName} 8`,
-    `${handName} 9`, `${handName} 10`, `${handName} J`, `${handName} Q`,
-    `${handName} K`,
-  ];
-  return {
-    title: `${handName} CARD`,
-    columns: labels,
-    isWin: (i) => actualRank != null && actualRank === seq[i],
-  };
-};
-
-const WinnerPill = ({ label }) => {
-  if (!label) return null;
-  return (
-    <motion.div
-      initial={{ scale: 0.85, opacity: 0 }}
-      animate={{ scale: 1, opacity: 1 }}
-      transition={{ duration: 0.25 }}
-      className=" inline-flex items-center justify-center px-2 py-2 rounded-md bg-green-500 text-white font-bold shadow"
-    >
-      {label}
-    </motion.div>
-  );
-};
+import { selectSiteHeaderColor } from "../../../utils/helper/commonSelectors";
 
 const ResultRow = ({ title, columns, isWin }) => {
   return (
@@ -71,7 +16,7 @@ const ResultRow = ({ title, columns, isWin }) => {
         .pulse-shadow { animation: pulseShadow 1.5s infinite; border-radius: 50%; }
       `}</style>
       {title && (
-        <div className="font-semibold text-black text-[12px] text-center">
+        <div className="font-bold text-black text-[12px] text-center mb-1">
           {title}
         </div>
       )}
@@ -87,7 +32,7 @@ const ResultRow = ({ title, columns, isWin }) => {
               transition={{ duration: 0.3, delay: idx * 0.05 }}
             >
               <div className="flex items-center gap-2">
-                <span className="text-[12px]">{label}</span> -
+                <span className="text-[12px]">{label}</span>
                 <FaTrophy
                   className={`text-[16px] ${win ? "text-[green] pulse-shadow" : "text-[red] rotate-180"}`}
                 />
@@ -100,98 +45,103 @@ const ResultRow = ({ title, columns, isWin }) => {
   );
 };
 
-// ---------- main component ----------
 const DT202 = ({ isOpen, onClose, gameId: gmid, result }) => {
   const headerColor = useSelector(selectSiteHeaderColor());
-  const mid = result?.mid;
   const [resData, setResData] = useState(null);
 
-  const fetchData = async () => {
-    try {
-      const res = await getDresult(gmid, "dt202", mid);
-      // Expected res.data.winner to match the JSON you pasted earlier
-      setResData(res.data.winner);
-    } catch (error) {
-      console.error("Error fetching sportsbook data:", error);
-    }
-  };
-
   useEffect(() => {
-    if (isOpen && gmid && mid) fetchData();
-  }, [isOpen, gmid, mid]);
+    if (result) setResData(result);
+  }, [result]);
 
-  // View-model derived from API
   const vm = useMemo(() => {
     if (!resData) return null;
 
-    const cards = resData.cards || {};
-    const D = cards.D || {};
-    const T = cards.T || {};
+    const winner = resData.winner?.toUpperCase();
+    const dragonCard = resData.cards?.DRAGON?.card_1;
+    const tigerCard = resData.cards?.TIGER?.card_1;
 
-    const dragon = {
-      raw: D.raw,
-      rank: toRankValue(D.rankValue ?? D.rank),
-      color: colorToken(D.color ?? D.suit),
-      parity: parityOfRank(toRankValue(D.rankValue ?? D.rank)),
-    };
-    const tiger = {
-      raw: T.raw,
-      rank: toRankValue(T.rankValue ?? T.rank),
-      color: colorToken(T.color ?? T.suit),
-      parity: parityOfRank(toRankValue(T.rankValue ?? T.rank)),
+    // Find results for each market
+    const getMarketResult = (marketName) => {
+      return resData.results?.find(m => m.marketName === marketName);
     };
 
-    const mainWinner = resData?.result?.mainWinner; // 'D' | 'T' | 'L'
+    const winnerMarket = getMarketResult("WINNER");
+    const dragonOddEven = getMarketResult("DRAGON ODD/EVEN");
+    const tigerOddEven = getMarketResult("TIGER ODD/EVEN");
+    const dragonColor = getMarketResult("DRAGON CARD COLOR");
+    const tigerColor = getMarketResult("TIGER CARD COLOR");
+    const dragonCardMarket = getMarketResult("DRAGON CARD");
+    const tigerCardMarket = getMarketResult("TIGER CARD");
 
-    // Winner row, screenshot order: TIGER | LION | DRAGON
     const rows = [
       {
         title: "WINNER",
-        columns: ["TIGER", "DRAGON"],
+        columns: ["TIGER", "TIE", "DRAGON"],
         isWin: (i) => {
-          if (i === 0) return mainWinner === "T";
-          if (i === 1) return mainWinner === "D";
+          if (i === 0) return winner === "TIGER";
+          if (i === 1) return winner === "TIE" || winner === "T";
+          if (i === 2) return winner === "DRAGON" || winner === "D";
           return false;
         },
       },
-      // Card colors
-      {
-        title: "DRAGON CARD COLOR",
-        columns: ["DRAGON RED", "DRAGON BLACK"],
-        isWin: (i) => (i === 0 ? dragon.color === "RED" : dragon.color === "BLACK"),
-      },
-      {
-        title: "TIGER CARD COLOR",
-        columns: ["TIGER RED", "TIGER BLACK"],
-        isWin: (i) => (i === 0 ? tiger.color === "RED" : tiger.color === "BLACK"),
-      },
-      // Odd/Even
       {
         title: "DRAGON ODD/EVEN",
         columns: ["DRAGON ODD", "DRAGON EVEN"],
-        isWin: (i) => (i === 0 ? dragon.parity === "ODD" : dragon.parity === "EVEN"),
+        isWin: (i) => {
+          const runners = dragonOddEven?.runners || [];
+          return i === 0 ? runners[0]?.result === "WINNER" : runners[1]?.result === "WINNER";
+        },
       },
       {
         title: "TIGER ODD/EVEN",
         columns: ["TIGER ODD", "TIGER EVEN"],
-        isWin: (i) => (i === 0 ? tiger.parity === "ODD" : tiger.parity === "EVEN"),
+        isWin: (i) => {
+          const runners = tigerOddEven?.runners || [];
+          return i === 0 ? runners[0]?.result === "WINNER" : runners[1]?.result === "WINNER";
+        },
       },
-      // Exact card rows
-      buildExactRow("DRAGON", dragon.rank),
-      buildExactRow("TIGER",  tiger.rank),
+      {
+        title: "DRAGON CARD COLOR",
+        columns: ["DRAGON RED", "DRAGON BLACK"],
+        isWin: (i) => {
+          const runners = dragonColor?.runners || [];
+          return i === 0 ? runners[0]?.result === "WINNER" : runners[1]?.result === "WINNER";
+        },
+      },
+      {
+        title: "TIGER CARD COLOR",
+        columns: ["TIGER RED", "TIGER BLACK"],
+        isWin: (i) => {
+          const runners = tigerColor?.runners || [];
+          return i === 0 ? runners[0]?.result === "WINNER" : runners[1]?.result === "WINNER";
+        },
+      },
+      {
+        title: "DRAGON CARD",
+        columns: ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"],
+        isWin: (i) => {
+          const runners = dragonCardMarket?.runners || [];
+          return runners[i]?.result === "WINNER";
+        },
+      },
+      {
+        title: "TIGER CARD",
+        columns: ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"],
+        isWin: (i) => {
+          const runners = tigerCardMarket?.runners || [];
+          return runners[i]?.result === "WINNER";
+        },
+      },
     ];
 
     return {
-      roundId: resData.mid || mid,
-      dragonImg: dragon.raw ? `/cards/${dragon.raw}.webp` : null,
-      tigerImg:  tiger.raw ? `/cards/${tiger.raw}.webp`   : null,
-      winnerPill:
-        mainWinner === "D" ? "Winner"
-        : mainWinner === "T" ? "Winner"
-        : null,
+      roundId: resData.roundId,
+      dragonImg: dragonCard ? `/card/${dragonCard}.png` : null,
+      tigerImg: tigerCard ? `/card/${tigerCard}.png` : null,
       rows,
+      mainWinner: winner,
     };
-  }, [resData, mid]);
+  }, [resData]);
 
   return (
     <AnimatePresence>
@@ -200,14 +150,12 @@ const DT202 = ({ isOpen, onClose, gameId: gmid, result }) => {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
           className="fixed inset-0 z-[999999] font-[Tahoma,Helvetica,sans-serif] flex items-start justify-center bg-black bg-opacity-50 px-2"
         >
           <motion.div
             initial={{ scale: 0.9, y: -50 }}
             animate={{ scale: 1, y: 0 }}
             exit={{ scale: 0.9, y: -50 }}
-            transition={{ duration: 0.3 }}
             className="bg-white rounded-md shadow-lg w-full sm:w-[400px] overflow-hidden relative max-h-[87vh] top-[8px] flex flex-col"
           >
             {/* Header */}
@@ -217,9 +165,11 @@ const DT202 = ({ isOpen, onClose, gameId: gmid, result }) => {
                 background: `linear-gradient(180deg, ${headerColor?.start || "#0d47a1"}, ${headerColor?.end || "#1976d2"})`,
               }}
             >
-              <span className="text-start w-full">20-20 DRAGON TIGER 2</span>
+              <span className="text-start w-full">20-20 DRAGON TIGER</span>
               <button
-                onClick={onClose}
+                onClick={() => {
+                  onClose();
+                }}
                 className="absolute text-[18px] font-bold right-3 top-1/2 -translate-y-1/2 hover:opacity-80"
               >
                 ×
@@ -228,70 +178,48 @@ const DT202 = ({ isOpen, onClose, gameId: gmid, result }) => {
 
             {/* Content */}
             <div className="overflow-y-auto">
-              {/* Round Id */}
               <div className="text-end text-[12px] text-black py-2 px-3">
-                <span className="font-semibold">Round Id: {vm?.roundId || mid}</span>
+                <span className="font-bold">Round Id: {vm?.roundId}</span>
               </div>
 
-{/* Dragon / Tiger like screenshot */}
-<div className="flex justify-center items-start gap-10 py-4">
-  {/* Dragon */}
-  <div className="flex flex-col items-center space-y-2">
-    <div className="font-semibold text-[14px] text-black">Dragon</div>
-    {vm?.dragonImg && (
-      <div className="w-[60px] h-[80px] flex items-center justify-center border border-gray-600 rounded-2xl shadow-sm">
-        <img
-          src={vm.dragonImg}
-          alt="Dragon card"
-          className="object-contain"
-        />
-      </div>
-    )}
-    {resData?.result?.mainWinner === "D" && (
-      <div className="bg-green-600 text-white text-[12px] font-semibold px-3 py-1 rounded-md shadow">
-        Winner
-      </div>
-    )}
-    {resData?.result?.mainWinner === "Tie" && (
-      <div className="bg-[#18427f] text-white text-[12px] font-semibold px-3 py-1 rounded-md shadow">
-        Tie
-      </div>
-    )}
-  </div>
+              {/* Dragon & Tiger Cards */}
+              <div className="flex justify-center items-start gap-10 py-4">
+                <div className="flex flex-col items-center space-y-2">
+                  <div className="font-bold text-[14px] text-black">Dragon</div>
+                  {vm?.dragonImg && (
+                    <div className=" overflow-hidden flex items-center justify-center border border-gray-600 rounded-2xl shadow-sm">
+                      <img src={vm.dragonImg} alt="Dragon" className="object-contain" />
+                    </div>
+                  )}
+                  {vm?.mainWinner === "DRAGON" && (
+                    <div className="bg-green-600 text-white text-[12px] font-bold px-3 py-1 rounded-md shadow">Winner</div>
+                  )}
+                </div>
 
-  {/* Divider line */}
-  <div className="h-[160px] w-[1px] bg-gray-300"></div>
+                <div className="h-[160px] w-[1px] bg-gray-300"></div>
 
-  {/* Tiger */}
-  <div className="flex flex-col items-center space-y-2">
-    <div className="font-semibold text-[14px] text-black">Tiger</div>
-    {vm?.tigerImg && (
-      <div className="w-[60px] h-[80px] flex items-center justify-center border border-gray-600 rounded-2xl shadow-sm bg-white">
-        <img
-          src={vm.tigerImg}
-          alt="Tiger card"
-          className=" object-contain"
-        />
-      </div>
-    )}
-    {resData?.result?.mainWinner === "T" && (
-      <div className="bg-green-600 text-white text-[12px] font-semibold px-3 py-1 rounded-md shadow">
-        Winner
-      </div>
-    )}
-    {resData?.result?.mainWinner === "Tie" && (
-      <div className="bg-[#18427f] text-white text-[12px] font-semibold px-3 py-1 rounded-md shadow">
-        Tie
-      </div>
-    )}
-  </div>
-</div>
+                <div className="flex flex-col items-center space-y-2">
+                  <div className="font-bold text-[14px] text-black">Tiger</div>
+                  {vm?.tigerImg && (
+                    <div className=" overflow-hidden flex items-center justify-center border border-gray-600 rounded-2xl shadow-sm">
+                      <img src={vm.tigerImg} alt="Tiger" className="object-contain" />
+                    </div>
+                  )}
+                  {vm?.mainWinner === "TIGER" && (
+                    <div className="bg-green-600 text-white text-[12px] font-bold px-3 py-1 rounded-md shadow">Winner</div>
+                  )}
+                </div>
+              </div>
 
-
-              {/* Results grid */}
+              {/* Results Rows */}
               <div className="text-[12px] sm:text-sm">
                 {vm?.rows.map((row, idx) => (
-                  <ResultRow key={idx} title={row.title} columns={row.columns} isWin={row.isWin} />
+                  <ResultRow
+                    key={idx}
+                    title={row.title}
+                    columns={row.columns}
+                    isWin={row.isWin}
+                  />
                 ))}
               </div>
             </div>

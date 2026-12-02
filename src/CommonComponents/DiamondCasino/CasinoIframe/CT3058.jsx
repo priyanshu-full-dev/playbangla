@@ -1,305 +1,166 @@
-import { useEffect, useRef, useState } from "react";
-import { useSelector } from "react-redux";
-import WinPopup from "../../Popup/WinPopup";
-import { getDresult } from "../../../AsianExchangeSrc/api";
+import { useEffect, useRef, useState, useCallback } from "react";
+import TimerOverlay from "./TimerOverlay";
+import UniversalCasinoIframe from "../UniversalCasinoIframe";
 
-const BASE_SECONDS = 20; // full circle = 20s
+const CasinoCard = ({ value, id, onLoaded }) => {
+  if (!value && value !== 0 && value !== "0") return null;
 
-const CountdownCircle = ({ value, timeLeft, base = BASE_SECONDS }) => {
-  // Show only when card is closed and timer > 0
-  if ((value !== "1" && value !== 1) || timeLeft <= 1) return null;
+  const isPlaceholder = value === "0" || value === 0 || value === "null" || !value;
+  const imgSrc = isPlaceholder
+    ? "/card/0.png"
+    : String(value).endsWith(".png")
+      ? `/card/${value}`
+      : String(value).endsWith("_")
+        ? `/card/${value}.png`
+        : `/card/${value}_.png`;
 
-  const color = timeLeft > 10 ? "#22c55e" : "#ef4444";
-
-  // Arc percentage is relative to BASE_SECONDS (full circle)
-  const percentage = Math.max(0, Math.min(100, (timeLeft / base) * 100));
-  const angle = 360 * (percentage / 100);
+  const handleLoad = useCallback(() => {
+    if (!isPlaceholder) {
+      onLoaded?.(id);
+    }
+  }, [id, isPlaceholder, onLoaded]);
 
   return (
-    <div className="relative w-12 h-12 m-2">
-      {/* Background ring */}
-      <div className="absolute inset-0 rounded-full border-[6px] border-gray-700" />
-
-      {/* Progress arc (starts from 12 o'clock). Flip horizontally so sweep appears right->left */}
-      <div
-        className="absolute inset-0 rounded-full transition-all duration-150"
-        style={{
-          transform: "scaleX(-1)",
-          background: `conic-gradient(from -90deg, ${color} ${angle}deg, transparent 0)`,
-          mask: "radial-gradient(circle 70% at center, transparent 70%, black 71%)",
-          WebkitMask:
-            "radial-gradient(circle 70% at center, transparent 70%, black 71%)",
-        }}
-      />
-
-      {/* Inner black circle */}
-      <div className="absolute inset-[6px] rounded-full bg-black flex items-center justify-center">
-        <span className="text-white font-bold text-sm">
-          {Math.max(0, Math.round(timeLeft))}
-        </span>
-      </div>
-    </div>
+    <img
+      src={imgSrc}
+      alt={`Card ${value}`}
+      className="w-[23px]"
+      onLoad={handleLoad}
+      onError={(e) => {
+        if (!e.currentTarget.src.includes("/card/0.png")) {
+          e.currentTarget.src = "/card/0.png";
+        }
+      }}
+      loading="eager"
+    />
   );
 };
 
-const CasinoCard = ({ value }) => {
-  if (!value) return null;
-  const imgSrc = value === "1" ? "/cards/0.webp" : `/cards/${value}.webp`;
-  return <img src={imgSrc} alt={`Card ${value}`} className="w-[23px] " />;
-};
+const CT3058CasinoIframe = ({
+  gameId,
+  data,
+  setSelfSuspend,
+  winner,
+  iframeUrl,
+}) => {
+  const [round, setRound] = useState(null);
+  const [timeLeft, setTimeLeft] = useState(0);
 
-const CT3058CasinoIframe = ({ gameId, data, setSelfSuspend }) => {
-  const domainDetails = useSelector((state) => state.domainConfig);
-  const round = data?.data?.t1?.[0];
+  const initialTimeRef = useRef(0);
+  const startRef = useRef(null);
+  const [loadedCards, setLoadedCards] = useState({});
 
-  // displayed (interpolated) remaining seconds
-  const [timeLeft, setTimeLeft] = useState(BASE_SECONDS);
-  const [loaded, setLoaded] = useState(false);
-  const [winFlag, setWinFlag] = useState(false);
-  const [winData, setWinData] = useState(null);
-
-  // refs for smoothing and control
-  const targetRem = useRef(BASE_SECONDS); // the "autotime" target when last synced
-  const lastSync = useRef(Date.now()); // timestamp when targetRem was set
-  const rafRef = useRef(null);
-  const exhaustedRef = useRef(false); // true when timer reached 0 and should not restart for same mid
-  const prevMid = useRef(null); // to detect mid changes
-
-  // Speed multiplier (display 1s = 900ms real)
-  const SPEED = 1000 / 800; // about 1.111
-
-  // Tick function kept outside effect so we can call/request it dynamically
-  const tick = () => {
-    // compute ideal remaining based on last sync and speed
-    const elapsed = ((Date.now() - lastSync.current) / 1000) * SPEED;
-    const idealRemaining = targetRem.current - elapsed;
-    const idealClamped = idealRemaining > 0 ? idealRemaining : 0;
-
-    setTimeLeft((prev) => {
-      const diff = idealClamped - prev;
-
-      // If ideal is zero or very close, snap to zero and stop (exhaust)
-      if (idealClamped === 0 && Math.abs(diff) < 0.05) {
-        // mark exhausted and stop RAF
-        exhaustedRef.current = true;
-        // cancel RAF safely
-        if (rafRef.current) {
-          cancelAnimationFrame(rafRef.current);
-          rafRef.current = null;
-        }
-        return 0;
-      }
-
-      // tiny snap if already very close
-      if (Math.abs(diff) < 0.03) {
-        return parseFloat(idealClamped.toFixed(3));
-      }
-
-      // smooth lerp (0.08 chosen for smooth but responsive movement)
-      const next = prev + diff * 0.08;
-      return Math.max(0, parseFloat(next.toFixed(3)));
-    });
-
-    // if we haven't exhausted and RAF still active, request next frame
-    if (!exhaustedRef.current) {
-      rafRef.current = requestAnimationFrame(tick);
-    } else {
-      // ensure RAF ref cleared (safety)
-      if (rafRef.current) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-      }
-    }
-  };
-
-  // When round.autotime or mid updates:
-  // - If mid changed => reset exhausted flag and start timer toward new autotime.
-  // - If same mid and not exhausted => update targetRem to new autotime so display interpolates smoothly.
-  // - If same mid and exhausted => ignore autotime updates (timer won't restart).
   useEffect(() => {
-    const mid = round?.mid;
-    if (!mid) {
-      // no round -> stop RAF and reset
-      if (rafRef.current) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-      }
-      exhaustedRef.current = false;
-      prevMid.current = null;
-      targetRem.current = BASE_SECONDS;
-      lastSync.current = Date.now();
-      setTimeLeft(BASE_SECONDS);
-      return;
-    }
+    setSelfSuspend(timeLeft <= 1);
+  }, [timeLeft, setSelfSuspend]);
 
-    const auto = Number(round?.autotime);
-    const normalized = !isNaN(auto) && auto > 0 ? auto : BASE_SECONDS;
+  const markLoaded = useCallback((key) => {
+    setLoadedCards((prev) => ({ ...prev, [key]: true }));
+  }, []);
 
-    // new mid (new round) -> always restart
-    if (prevMid.current !== mid) {
-      prevMid.current = mid;
-      exhaustedRef.current = false;
-      targetRem.current = normalized;
-      lastSync.current = Date.now();
-
-      // ensure RAF running
-      if (!rafRef.current) {
-        rafRef.current = requestAnimationFrame(tick);
-      }
-      return;
-    }
-
-    // same mid:
-    if (!exhaustedRef.current) {
-      // update target so displayed value will interpolate (smoothly extend or shrink)
-      targetRem.current = normalized;
-      lastSync.current = Date.now();
-      // ensure RAF running
-      if (!rafRef.current) {
-        rafRef.current = requestAnimationFrame(tick);
-      }
-    } else {
-      // exhausted & same mid -> ignore autotime updates
-      // (do nothing)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [round?.autotime, round?.mid]);
-
-  // Start/stop RAF when round appears/disappears (safety)
   useEffect(() => {
-    if (!round?.mid) return;
-    if (!rafRef.current && !exhaustedRef.current) {
-      rafRef.current = requestAnimationFrame(tick);
-    }
-    return () => {
-      if (rafRef.current) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
+    const rawCard =
+      data?.cardsArr?.CARD?.card_1 ||
+      data?.cards?.CARD?.card_1 ||
+      data?.cardsArr?.card ||
+      data?.cards?.card ||
+      data?.cardsArr?.card_1 ||
+      data?.cards?.card_1 ||
+      data?.cardsArr?.[0] ||
+      data?.cards?.[0] ||
+      data?.card ||
+      "0";
+
+    const mergedRound = {
+      mid: data?.roundId,
+      autotime: Number(data?.leftSec ?? data?.seconds ?? 0),
+      C1: rawCard,
+    };
+    if (!mergedRound.mid) return;
+
+    setRound(mergedRound);
+
+    setTimeLeft(Number(mergedRound.autotime));
+  }, [data]);
+
+  useEffect(() => {
+    if (!startRef.current) return;
+
+    let raf;
+    const tick = () => {
+      const elapsed = (Date.now() - startRef.current) / 1000;
+      const remaining = Math.max(0, initialTimeRef.current - elapsed);
+
+      setTimeLeft(remaining);
+
+      if (remaining > 0) {
+        raf = requestAnimationFrame(tick);
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
   }, [round?.mid]);
 
+  useEffect(() => {
+    setSelfSuspend(timeLeft <= 2);
+  }, [timeLeft, setSelfSuspend]);
 
-  // useEffect to detect new result and trigger popup
-  // useEffect(() => {
-  //   if (!recentResult?.mid) return;
+  const [showPopup, setShowPopup] = useState(false);
 
-  //   // Ignore duplicate mid
-  //   if (recentResult.mid === prevResultMid.current) return;
+  const flag = round?.mid && loadedCards["C1"] && timeLeft <= 0;
 
-  //   prevResultMid.current = recentResult.mid;
+  useEffect(() => {
+    if (flag) {
+      const timer = setTimeout(() => {
+        setShowPopup(true);
+      }, 2000);
 
-  //   // Clear any existing timeout
-  //   if (timeoutRef.current) {
-  //     clearTimeout(timeoutRef.current);
-  //     timeoutRef.current = null;
-  //   }
-
-  //   // Show popup
-  //   setWinData(recentResult);
-  //   setWinFlag(true);
-
-  //   // Hide after 2 seconds
-  //   timeoutRef.current = setTimeout(() => {
-  //     setWinFlag(false);
-  //     timeoutRef.current = null;
-  //   }, 2000);
-
-  //   // Cleanup when component unmounts or new result arrives
-  //   return () => {
-  //     if (timeoutRef.current) {
-  //       clearTimeout(timeoutRef.current);
-  //       timeoutRef.current = null;
-  //     }
-  //   };
-  // }, [recentResult?.mid]);
-// Add this new useEffect BELOW your existing useEffect for recentResult
-
-useEffect(() => {
-  const card = round?.C1;
-  const mid = round?.mid;
-
-  // ✅ When card is revealed (not "1" or undefined)
-  if (card && card !== "1" && mid) {
-    // derive win result from card
-    const rankMatch = card.match(/^(A|K|Q|J|\d{1,2})/);
-    const rank = rankMatch ? rankMatch[0] : null;
-    const suitChar = card.slice(-1);
-
-    let win = 0;
-
-    if (rank === "A" || (!isNaN(rank) && Number(rank) < 7)) win = 1;
-    else if (
-      rank === "K" ||
-      rank === "Q" ||
-      rank === "J" ||
-      (!isNaN(rank) && Number(rank) > 7)
-    )
-      win = 2;
-    else win = 0;
-
-    const resultData = { win, card, mid };
-
-    setWinData(resultData);
-    setWinFlag(true);
-  } else {
-    // ✅ Hide popup when new round starts (card resets)
-    setWinFlag(false);
-    setWinData(null);
-  }
-}, [round?.C1, round?.mid]);
+      return () => clearTimeout(timer);
+    } else {
+      setShowPopup(false);
+    }
+  }, [flag]);
 
 
-
-  let label = null
-
-  if (winData?.win == 1) {
-    label = "LOW CARD (A to 6)"
-  } else if (winData?.win == 2) {
-    label = "HIGH CARD (8 to K)"
-  } else {
-    label = "TIE"
-  }
 
   return (
     <div className="bg-black aspect-video relative w-full h-full overflow-hidden">
-      {/* Game iframe */}
       <div className="relative w-full aspect-video bg-black">
-        {/* Overlay popup on win */}
-        {winFlag &&
-          <WinPopup result={winData} label={label}  />
-        }
-        {!loaded && (
-          <div className="absolute inset-0 flex items-center justify-center text-white"></div>
-        )}
-        <iframe
-          src={`https://casino.diamondcricketid.com/swiftdizire/?id=${gameId}&muted`}
-          className="absolute top-0 left-0 w-full h-full "
-          allow="autoplay; fullscreen"
-          onLoad={() => setLoaded(true)}
+        <UniversalCasinoIframe
+          gameId={gameId || "99.0030"}
+          iframeUrl={iframeUrl}
         />
+        {data?.badgeresult && (
+          <div className="absolute h-[100%] w-[100%] top-0">
+            <div className="absolute left-0 bottom-1/2 w-full p-[5px] box-content flex justify-center z-20"><div className="px-[6px] py-[6px] min-h-[20px] text-[14px] leading-[21px] font-normal text-black uppercase
+          bg-[linear-gradient(-180deg,#fd8f3b_0%,#fd3523_100%)] rounded-[16px_2px]">{data?.badgeresult} WIN</div></div>
+          </div>
+        )}
+
       </div>
 
-      {/* Overlay content */}
-      <div className="absolute inset-0 z-[10] flex flex-col justify-start">
-        <div className="flex justify-between items-start p-1">
-          {/* Left side: RID + Card */}
-          <div>
-            <p className="text-white text-[10px] font-bold drop-shadow-md">
-              RID: {round?.mid}
-            </p>
-            <p className="text-white text-[12.5px] font-bold uppercase">Card</p>
-            <CasinoCard value={round?.C1} />
-          </div>
-
-          {/* Right side: Countdown circle */}
-          <CountdownCircle
-            timeLeft={timeLeft}
-            initialTime={BASE_SECONDS} // arc uses base 20 seconds
-            value={round?.C1}
-            base={BASE_SECONDS}
+      <div className="absolute inset-0 z-[10] flex flex-col justify-start p-1">
+        <div className="flex justify-between items-start">
+          <TimerOverlay
+            mid={round?.mid}
+            gameTime={Number(round?.autotime)}
+            totalTime={17}
           />
+        </div>
+      </div>
+
+      {/* Overlay Cards + Timer */}
+      <div className="absolute inset-0 z-[10] w-[120px] h-[75px] flex flex-col justify-start !bg-[#00000066] p-1">
+        <p className="text-white text-[10px] font-bold">
+          RID: {round?.mid || data?.roundId || "---"}
+        </p>
+        {/* Player A */}
+        <div className="flex flex-col">
+          <p className="text-white font-bold text-[12.5px]">CARD</p>
+          <div className="flex gap-1">
+            <CasinoCard value={round?.C1} id="C1" onLoaded={markLoaded} />
+          </div>
         </div>
       </div>
     </div>

@@ -2,8 +2,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { AnimatePresence, motion } from "framer-motion";
 import { FaTrophy } from "react-icons/fa";
-import { selectSiteHeaderColor } from "../../../AsianExchangeSrc/utils/helper/commonSelectors";
-import { getDresult } from "../../../AsianExchangeSrc/api";
+import { selectSiteHeaderColor } from "../../../utils/helper/commonSelectors";
+import { getDresult } from "../../../api";
 
 // ---------- helpers ----------
 const HAND_LABEL = { D: "DRAGON", T: "TIGER", L: "LION" };
@@ -31,7 +31,7 @@ const parityOfRank = (rank) => (rank % 2 === 0 ? "EVEN" : "ODD");
 
 // Build exact card row (A..K) for a hand
 const buildExactRow = (handName, actualRank) => {
-  const seq = [1,2,3,4,5,6,7,8,9,10,11,12,13];
+  const seq = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
   const labels = [
     `${handName} A`, `${handName} 2`, `${handName} 3`, `${handName} 4`,
     `${handName} 5`, `${handName} 6`, `${handName} 7`, `${handName} 8`,
@@ -71,7 +71,7 @@ const ResultRow = ({ title, columns, isWin }) => {
         .pulse-shadow { animation: pulseShadow 1.5s infinite; border-radius: 50%; }
       `}</style>
       {title && (
-        <div className="font-semibold text-black text-[12px] text-center">
+        <div className="font-bold text-black text-[12px] text-center">
           {title}
         </div>
       )}
@@ -103,52 +103,67 @@ const ResultRow = ({ title, columns, isWin }) => {
 // ---------- main component ----------
 const DTL2020 = ({ isOpen, onClose, gameId: gmid, result }) => {
   const headerColor = useSelector(selectSiteHeaderColor());
-  const mid = result?.mid;
-  const [resData, setResData] = useState(null);
+  const mid = result?.mid || result?.roundId;
+  const [resData, setResData] = useState(result || null);
 
   const fetchData = async () => {
     try {
       const res = await getDresult(gmid, "dtl20", mid);
-      // Expected res.data.winner to match the JSON you pasted earlier
-      setResData(res.data.winner);
+      const data = res?.data?.winner || res?.data?.data?.[0] || res?.data?.data || res?.data;
+      if (data) setResData(data);
     } catch (error) {
       console.error("Error fetching sportsbook data:", error);
     }
   };
 
   useEffect(() => {
-    if (isOpen && gmid && mid) fetchData();
-  }, [isOpen, gmid, mid]);
+    if (result) {
+      setResData(result);
+    } else if (isOpen && gmid && mid) {
+      fetchData();
+    }
+  }, [isOpen, gmid, mid, result]);
 
   // View-model derived from API
   const vm = useMemo(() => {
     if (!resData) return null;
 
     const cards = resData.cards || {};
-    const D = cards.D || {};
-    const T = cards.T || {};
-    const L = cards.L || {};
+    const parseHand = (key, altKey) => {
+      const obj = cards[key] || cards[altKey] || {};
+      const cardStr = typeof obj === "string" ? obj : (obj.card_1 || obj.raw || obj.card || "");
+      let rank = "";
+      let color = "";
+      if (/^[SHDC][0-9AJQK]+_?$/i.test(cardStr)) {
+        const suit = cardStr[0].toUpperCase();
+        color = (suit === "H" || suit === "D") ? "RED" : "BLACK";
+        rank = cardStr.slice(1).replace("_", "").toUpperCase();
+      } else if (cardStr.length >= 3) {
+        const suit = cardStr.slice(-2).toUpperCase();
+        color = (suit === "HH" || suit === "DD") ? "RED" : "BLACK";
+        rank = cardStr.slice(0, -2).toUpperCase();
+      } else {
+        rank = toRankValue(obj.rankValue ?? obj.rank);
+        color = colorToken(obj.color ?? obj.suit);
+      }
+      const rankNum = toRankValue(rank);
+      return {
+        raw: cardStr,
+        rank: rankNum,
+        color,
+        parity: parityOfRank(rankNum),
+      };
+    };
 
-    const dragon = {
-      raw: D.raw,
-      rank: toRankValue(D.rankValue ?? D.rank),
-      color: colorToken(D.color ?? D.suit),
-      parity: parityOfRank(toRankValue(D.rankValue ?? D.rank)),
-    };
-    const tiger = {
-      raw: T.raw,
-      rank: toRankValue(T.rankValue ?? T.rank),
-      color: colorToken(T.color ?? T.suit),
-      parity: parityOfRank(toRankValue(T.rankValue ?? T.rank)),
-    };
-    const lion = {
-      raw: L.raw,
-      rank: toRankValue(L.rankValue ?? L.rank),
-      color: colorToken(L.color ?? L.suit),
-      parity: parityOfRank(toRankValue(L.rankValue ?? L.rank)),
-    };
+    const dragon = parseHand("DRAGON", "D");
+    const tiger = parseHand("TIGER", "T");
+    const lion = parseHand("LION", "L");
 
-    const mainWinner = resData?.result?.mainWinner; // 'D' | 'T' | 'L'
+    const rawWin = resData?.winner || resData?.result?.mainWinner || "";
+    let mainWinner = "D";
+    if (rawWin === "T" || rawWin === "TIGER" || String(rawWin).includes("TIGER")) mainWinner = "T";
+    else if (rawWin === "L" || rawWin === "LION" || String(rawWin).includes("LION")) mainWinner = "L";
+    else if (rawWin === "D" || rawWin === "DRAGON" || String(rawWin).includes("DRAGON")) mainWinner = "D";
 
     // Winner row, screenshot order: TIGER | LION | DRAGON
     const rows = [
@@ -196,20 +211,36 @@ const DTL2020 = ({ isOpen, onClose, gameId: gmid, result }) => {
       },
       // Exact card rows
       buildExactRow("DRAGON", dragon.rank),
-      buildExactRow("TIGER",  tiger.rank),
-      buildExactRow("LION",   lion.rank),
+      buildExactRow("TIGER", tiger.rank),
+      buildExactRow("LION", lion.rank),
     ];
 
+    const getCardSrc = (raw) => {
+      if (!raw || raw === "0") return null;
+      const str = String(raw).trim();
+      if (str.endsWith(".png") || str.endsWith(".webp")) {
+        return str.startsWith("/") ? str : `/card/${str}`;
+      }
+      if (str.endsWith("_")) {
+        return `/card/${str}.png`;
+      }
+      if (/^[SHDC][0-9AJQK]+$/i.test(str)) {
+        return `/card/${str}_.png`;
+      }
+      return `/cards/${str}.webp`;
+    };
+
     return {
-      roundId: resData.mid || mid,
-      dragonImg: dragon.raw ? `/cards/${dragon.raw}.webp` : null,
-      tigerImg:  tiger.raw ? `/cards/${tiger.raw}.webp`   : null,
-      lionImg:   lion.raw ? `/cards/${lion.raw}.webp`     : null,
+      roundId: resData.mid || resData.roundId || mid,
+      dragonImg: getCardSrc(dragon.raw),
+      tigerImg: getCardSrc(tiger.raw),
+      lionImg: getCardSrc(lion.raw),
+      mainWinner,
       winnerPill:
         mainWinner === "D" ? "Winner"
-        : mainWinner === "T" ? "Winner"
-        : mainWinner === "L" ? "Winner"
-        : null,
+          : mainWinner === "T" ? "Winner"
+            : mainWinner === "L" ? "Winner"
+              : null,
       rows,
     };
   }, [resData, mid]);
@@ -251,56 +282,56 @@ const DTL2020 = ({ isOpen, onClose, gameId: gmid, result }) => {
             <div className="overflow-y-auto">
               {/* Round Id */}
               <div className="text-end text-[12px] text-black py-2 px-3">
-                <span className="font-semibold">Round Id: {vm?.roundId || mid}</span>
+                <span className="font-bold">Round Id: {vm?.roundId || mid}</span>
               </div>
 
-{/* Dragon / Lion / Tiger stacked like screenshot */}
-<div className="px-4 py-4 flex flex-col items-center gap-6">
-  {/* Dragon */}
-  <div className="flex flex-col items-center">
-    <div className="text-black font-bold text-base mb-2">Dragon</div>
-    {vm?.dragonImg && (
-      <img
-        src={vm.dragonImg}
-        alt="Dragon card"
-        className="w-[50px] border border-black rounded-[20px] shadow"
-      />
-    )}
-    {resData?.result?.mainWinner === "D" && (
-      <WinnerPill label="Winner" />
-    )}
-  </div>
+              {/* Dragon / Lion / Tiger stacked like screenshot */}
+              <div className="px-4 py-4 flex flex-col items-center gap-6">
+                {/* Dragon */}
+                <div className="flex flex-col items-center">
+                  <div className="text-black font-bold text-base mb-2">Dragon</div>
+                  {vm?.dragonImg && (
+                    <img
+                      src={vm.dragonImg}
+                      alt="Dragon card"
+                      className="w-[50px] border border-black rounded-[20px] shadow"
+                    />
+                  )}
+                  {resData?.result?.mainWinner === "D" && (
+                    <WinnerPill label="Winner" />
+                  )}
+                </div>
 
-  {/* Lion */}
-  <div className="flex flex-col items-center">
-    <div className="text-black font-bold text-base mb-2">Lion</div>
-    {vm?.lionImg && (
-      <img
-        src={vm.lionImg}
-        alt="Lion card"
-        className="w-[50px] border border-black rounded-[20px] shadow"
-      />
-    )}
-    {resData?.result?.mainWinner === "L" && (
-      <WinnerPill label="Winner" />
-    )}
-  </div>
+                {/* Lion */}
+                <div className="flex flex-col items-center">
+                  <div className="text-black font-bold text-base mb-2">Lion</div>
+                  {vm?.lionImg && (
+                    <img
+                      src={vm.lionImg}
+                      alt="Lion card"
+                      className="w-[50px] border border-black rounded-[20px] shadow"
+                    />
+                  )}
+                  {resData?.result?.mainWinner === "L" && (
+                    <WinnerPill label="Winner" />
+                  )}
+                </div>
 
-  {/* Tiger */}
-  <div className="flex flex-col items-center">
-    <div className="text-black font-bold text-base mb-2">Tiger</div>
-    {vm?.tigerImg && (
-      <img
-        src={vm.tigerImg}
-        alt="Tiger card"
-        className="w-[50px] border border-black rounded-[20px] shadow"
-      />
-    )}
-    {resData?.result?.mainWinner === "T" && (
-      <WinnerPill label="Winner" />
-    )}
-  </div>
-</div>
+                {/* Tiger */}
+                <div className="flex flex-col items-center">
+                  <div className="text-black font-bold text-base mb-2">Tiger</div>
+                  {vm?.tigerImg && (
+                    <img
+                      src={vm.tigerImg}
+                      alt="Tiger card"
+                      className="w-[50px] border border-black rounded-[20px] shadow"
+                    />
+                  )}
+                  {resData?.result?.mainWinner === "T" && (
+                    <WinnerPill label="Winner" />
+                  )}
+                </div>
+              </div>
 
               {/* Results grid */}
               <div className="text-[12px] sm:text-sm">

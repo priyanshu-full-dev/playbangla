@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
-import WinPopup from "../../Popup/WinPopup";
-import { set } from "lodash-es";
+import UniversalCasinoIframe from "../UniversalCasinoIframe";
 
 
 const CountdownCircle = ({ timeLeft, initialTime }) => {
@@ -35,7 +34,7 @@ const CountdownCircle = ({ timeLeft, initialTime }) => {
 /** Worli Result Circle - Top Right */
 // const WorliResultCircle = ({ result }) => {
 //   if (result === null || result === undefined) return null;
-  
+
 //   return (
 //     <div className="relative w-16 h-16">
 //       <div className="absolute inset-0 rounded-full bg-red-600 border-4 border-red-400 flex items-center justify-center shadow-lg">
@@ -52,29 +51,29 @@ const WorliCard = ({ value }) => {
   if (!value || value === "1") {
     return (
       <div className="w-[23px] ">
-        <img 
-          src="/cards/0.webp" 
-          alt="Card back" 
-          className="w-full h-full object-cover" 
+        <img
+          src="/cards/0.webp"
+          alt="Card back"
+          className="w-full h-full object-cover"
         />
       </div>
     );
   }
-  
+
   const imgSrc = `/cards/${value}.webp`;
   return (
     <div className="w-[23px]">
-      <img 
-        src={imgSrc} 
-        alt={`Card ${value}`} 
-        className="w-full h-full object-cover" 
+      <img
+        src={imgSrc}
+        alt={`Card ${value}`}
+        className="w-full h-full object-cover"
       />
     </div>
   );
 };
 
 
-const CT3043CasinoIframe = ({ gameId, data, setSelfSuspend }) => {
+const CT3043CasinoIframe = ({ gameId, data, setSelfSuspend, iframeUrl }) => {
   const domainDetails = useSelector((state) => state.domainConfig);
 
   const [round, setRound] = useState(null);
@@ -158,28 +157,28 @@ const CT3043CasinoIframe = ({ gameId, data, setSelfSuspend }) => {
     if (!c1 || !c2 || !c3 || c1 === "1" || c2 === "1" || c3 === "1") {
       return null;
     }
-    
+
     // Get card values (A=1, J=11, Q=12, K=13, number cards = face value)
     const getCardValue = (card) => {
       const numCard = parseInt(card);
       if (!isNaN(numCard)) return numCard;
-      
+
       // Handle face cards
       if (card === "A" || card === "1") return 1;
       if (card === "J") return 11;
       if (card === "Q") return 12;
       if (card === "K") return 13;
-      
+
       return 0;
     };
-    
+
     const val1 = getCardValue(c1);
     const val2 = getCardValue(c2);
     const val3 = getCardValue(c3);
-    
+
     const sum = val1 + val2 + val3;
     const lastDigit = sum % 10; // Last digit of sum
-    
+
     return lastDigit;
   };
 
@@ -269,12 +268,6 @@ const CT3043CasinoIframe = ({ gameId, data, setSelfSuspend }) => {
     <div className="bg-black aspect-video relative w-full h-full overflow-hidden">
       {/* Game iframe */}
       <div className="relative w-full aspect-video bg-black">
-        {winFlag && winData && (
-          <WinPopup 
-            result={winData} 
-            label={`${winData.worliResult}`}
-          />
-        )}
 
 
         {/* {!loaded && (
@@ -282,13 +275,17 @@ const CT3043CasinoIframe = ({ gameId, data, setSelfSuspend }) => {
             <img src="/casino/universe.gif" alt="universe" className="h-[220px] w-[220px] object-contain" />
           </div>
         )} */}
-        <iframe
-          src={`https://casino.diamondcricketid.com/swiftdizire/?id=${"worli2"}&muted`}
-          className="absolute top-0 left-0 w-full h-full border-0"
-          allow="autoplay; fullscreen"
+        <UniversalCasinoIframe
+          gameId={gameId || "3043"}
+          iframeUrl={iframeUrl}
           onLoad={() => setLoaded(true)}
-          // sandbox="allow-same-origin allow-scripts allow-popups allow-forms allow-autoplay"
         />
+        {data?.badgeresult && (
+          <div className="absolute h-[100%] w-[100%] top-0">
+            <div className="absolute left-0 bottom-1/2 w-full p-[5px] box-content flex justify-center z-20"><div className="px-[6px] py-[6px] min-h-[20px] text-[14px] leading-[21px] font-normal text-black uppercase
+          bg-[linear-gradient(-180deg,#fd8f3b_0%,#fd3523_100%)] rounded-[16px_2px]">{data?.badgeresult} WIN</div></div>
+          </div>
+        )}
       </div>
 
 
@@ -301,7 +298,7 @@ const CT3043CasinoIframe = ({ gameId, data, setSelfSuspend }) => {
             <p className="text-white text-[11px] font-bold bg-black/30  py-0.5 rounded w-fit">
               RID: {round?.mid}
             </p>
-            
+
             {/* Three Worli cards in horizontal row */}
             <div className="flex gap-1.5">
               <WorliCard value={round?.C1} />

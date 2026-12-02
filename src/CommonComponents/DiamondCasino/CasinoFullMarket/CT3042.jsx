@@ -5,7 +5,7 @@ import CT3042CasinoIframe from "../CasinoIframe/CT3042";
 import FullMarketCards3042 from "../FullMarketCards/FullMarketCards3042";
 import DTL2020 from "../Result/DTL2020";
 
-function CT3042({ gameId, data, socketDis }) {
+function CT3042({ gameId, data, socketDis, iframeUrl }) {
     const [selectedResult, setSelectedResult] = useState(null);
     const [showTeen20, setShowTeen20] = useState(false);
     const [roundId, setRoundId] = useState(null);
@@ -40,6 +40,7 @@ function CT3042({ gameId, data, socketDis }) {
                 gameId={gameId} 
                 data={data} 
                 setSelfSuspend={setSelfSuspend} 
+                iframeUrl={iframeUrl}
             />
 
             {/* Worli Betting Markets */}

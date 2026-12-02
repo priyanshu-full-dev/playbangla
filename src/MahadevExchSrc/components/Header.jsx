@@ -18,6 +18,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { IoChevronBack } from "react-icons/io5";
 import GoogleTranslate from "../../CommonComponents/GoogleTranslate";
 import { t } from "../utils/language";
+import { displayAuthModal } from "../../redux/slices/authModalSlice";
 
 const languages = [
   { name: "ENGLISH", code: "en" },
@@ -36,6 +37,7 @@ const Header = () => {
   const [open, setOpen] = useState(false);
   const [showSignup, setShowSignup] = useState(false);
   const [showLogin, setShowLogin] = useState(false);
+  const authModalType = useSelector((state) => state?.authModal?.showModal);
   const isLoggedIn = useSelector((state) => state.user.isLoggedIn);
   const siteDetails = useSelector(selectSite());
   const userData = useSelector((state) => state?.user?.userData) || {};
@@ -63,7 +65,21 @@ const changeLanguage = (lang) => {
     window.location.reload();
   }, 500); 
 };
-  const showBack = accountPaths.includes(location.pathname);
+  const showBack =
+    accountPaths.includes(location.pathname) ||
+    location.pathname.startsWith("/casino") ||
+    location.pathname.startsWith("/vimaan") ||
+    location.pathname.startsWith("/balloon");
+
+  useEffect(() => {
+    if (authModalType === "login") {
+      setShowLogin(true);
+      setShowSignup(false);
+    } else if (authModalType === "signup") {
+      setShowSignup(true);
+      setShowLogin(false);
+    }
+  }, [authModalType]);
 
   const siteName = useSelector(selectSiteName());
   const siteLogo = useSelector(selectSiteLogo());
@@ -209,8 +225,22 @@ const changeLanguage = (lang) => {
         </div>
       </div>
 
-      {showSignup && <SignupModal onClose={() => setShowSignup(false)} />}
-      {showLogin && <LoginModal onClose={() => setShowLogin(false)} />}
+      {showSignup && (
+        <SignupModal
+          onClose={() => {
+            setShowSignup(false);
+            dispatch(displayAuthModal(null));
+          }}
+        />
+      )}
+      {showLogin && (
+        <LoginModal
+          onClose={() => {
+            setShowLogin(false);
+            dispatch(displayAuthModal(null));
+          }}
+        />
+      )}
     </header>
   );
 };

@@ -341,14 +341,7 @@ const FancyTabPane = ({ selectedFancyFilterTab }) => {
       {/* Odds Rows */}
       {Array.isArray(filteredData) &&
         filteredData?.map((fod, index) => {
-          if (
-            isDecimal(fod?.LayPrice1) ||
-            isDecimal(fod?.BackPrice1) ||
-            fod?.LaySize1 > 500 ||
-            fod?.BackSize1 > 500
-          ) {
-            return null;
-          }
+          const gameStatus = (fod?.GameStatus || "").toLowerCase();
           let subject;
           subject = categorizeQuery(fod?.RunnerName);
           const LocalDataWithSelectionId = getDataWithSelectionId(
@@ -419,16 +412,18 @@ const FancyTabPane = ({ selectedFancyFilterTab }) => {
                   className={`flex suspended p-1 gap-1 justify-end ${
                     isMobile ? "w-[65%]" : "w-[70%]"
                   } ${
-                    fod.GameStatus.toLowerCase() != "" &&
-                    fod.GameStatus.toLowerCase() != "active"
+                    gameStatus != "" &&
+                    gameStatus != "active" &&
+                    gameStatus != "online"
                       ? "aura-suspended"
                       : ""
                   }`}
                   data-label={
-                    fod.GameStatus.toLowerCase() != "" &&
-                    fod.GameStatus.toLowerCase() != "active"
-                      ? fod?.GameStatus.toLowerCase() === "suspended" ||
-                        fod?.GameStatus.toLowerCase() === "ball running"
+                    gameStatus != "" &&
+                    gameStatus != "active" &&
+                    gameStatus != "online"
+                      ? gameStatus === "suspended" ||
+                        gameStatus === "ball running"
                         ? "Ball Running"
                         : fod?.GameStatus
                       : ""
@@ -497,8 +492,9 @@ const FancyTabPane = ({ selectedFancyFilterTab }) => {
                 backSize={fod?.BackSize1}
                 laySize={fod?.LaySize1}
                 suspendNow={
-                  fod.GameStatus.toLowerCase() != "" &&
-                  fod.GameStatus.toLowerCase() != "active"
+                  gameStatus != "" &&
+                  gameStatus != "active" &&
+                  gameStatus != "online"
                     ? "aura-suspended"
                     : ""
                 }

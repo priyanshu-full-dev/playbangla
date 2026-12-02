@@ -3,31 +3,14 @@ import { useSelector } from "react-redux";
 import { AnimatePresence, motion } from "framer-motion";
 import { IoCloseSharp } from "react-icons/io5";
 import { FaTrophy } from "react-icons/fa";
-import { selectSiteHeaderColor } from "../../../AsianExchangeSrc/utils/helper/commonSelectors";
-import { getDresult } from "../../../AsianExchangeSrc/api";
+import { selectSiteHeaderColor } from "../../../utils/helper/commonSelectors";
 
-/* small helpers */
-const suitSymbol = (s) => {
-  const x = String(s || "").toLowerCase();
-  if (x.includes("spade")) return "♠";
-  if (x.includes("heart")) return "♥";
-  if (x.includes("diamond")) return "♦";
-  if (x.includes("club")) return "♣";
-  return "";
-};
 
-const isRed = (s) => {
-  const x = String(s || "").toLowerCase();
-  return x === "red" || x === "heart" || x === "diamond";
-};
 
-const rankOrder = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
 
-/* Card image mapping: adapt to your asset naming */
-const cardSrc = (value, fallback = "A") => {
-  // If value already matches file code like "AHH.webp", use directly
-  if (value) return `/cards/${value}.webp`;
-  return `/cards/${fallback}.webp`;
+const cardSrc = (value) => {
+  if (!value) return "/cards/A.webp";
+  return `/card/${value}.png`;
 };
 
 const Row = ({ title, items }) => {
@@ -56,9 +39,8 @@ const Row = ({ title, items }) => {
             <div className="flex items-center gap-2">
               <span className="text-[12px]">{it.label}</span>
               <FaTrophy
-                className={`text-[16px] pulse-shadow ${
-                  it.win ? "text-[green]" : "text-[red] rotate-180"
-                }`}
+                className={`text-[16px] pulse-shadow ${it.win ? "text-[green]" : "text-[red] rotate-180"
+                  }`}
               />
             </div>
           </motion.div>
@@ -68,72 +50,37 @@ const Row = ({ title, items }) => {
   );
 };
 
-const AAAMatchResult = ({ isOpen, onClose, gameId, mid, dataOverride }) => {
-  const [payload, setPayload] = useState(null);
+const AAAMatchResult = ({ isOpen, onClose, mid, result }) => {
   const headerColor = useSelector(selectSiteHeaderColor());
+  const [payload, setPayload] = useState(null);
 
   useEffect(() => {
-    let active = true;
+    if (result) {
+      setPayload(result);
+    }
+  }, [result]);
 
-    const load = async () => {
-      try {
-        if (dataOverride) { setPayload(dataOverride); return; }
-        
-        const res = await getDresult(gameId, "aaa", mid);
-        if (active) setPayload(res?.data || null);
-      } catch (e) { console.error("AAA result fetch error:", e); }
-    };
-    if (isOpen) load();
-    return () => { active = false; };
-  }, [isOpen, gameId, mid, dataOverride]);
+  const w = payload || {};
+  const cardCode = w.cards?.card;
 
-  const w = payload?.winner;
-  const card = w?.card;
-  const res = w?.result;
-  const sym = suitSymbol(card?.suit);
-
-  // Build rows based on provided winner.result
+  // New Data Format ke hisaab se mapping
   const rows = useMemo(() => {
-    // Winner groups by rank list
-    const r = card?.rank;
-    const inSet = (arr) => r && arr.includes(r);
+    if (!Array.isArray(w.results)) return [];
 
-    const winnerItems = [
-      { label: "AMAR ( A,2,3,4,5,6 )", win: inSet(["A","2","3","4","5","6"]) || res?.mainWinner === "Amar" },
-      { label: "AKBAR ( 7,8,9,10 )",   win: inSet(["7","8","9","10"]) || res?.mainWinner === "Akbar" },
-      { label: "ANTHONY ( J,Q,K )",    win: inSet(["J","Q","K"]) || res?.mainWinner === "Anthony" },
-    ];
+    return w.results.map((market) => {
+      const items = market.runners.map((runner) => {
+        const label = market.runnersName?.[runner.selectionId] || runner.selectionId;
+        const win = runner.result === "WINNER";
 
-    const oddEven = String(res?.sideMarkets?.oddEven || "").toLowerCase();
-    const color = String(res?.sideMarkets?.color || "").toLowerCase();
-    const underOver = String(res?.sideMarkets?.underOver7 || "").toLowerCase();
-    const cardWin = String(res?.sideMarkets?.card || "");
+        return { label, win };
+      });
 
-    const oddEvenItems = [
-      { label: "EVEN", win: oddEven === "even" },
-      { label: "ODD",  win: oddEven === "odd" },
-    ];
-
-    const colorItems = [
-      { label: "RED",   win: color === "red" },
-      { label: "BLACK", win: color === "black" },
-    ];
-
-    const uoItems = [
-      { label: "UNDER 7", win: underOver === "under 7" },
-      { label: "OVER 7",  win: underOver === "over 7" },
-    ];
-
-    const cardItems = rankOrder.map((x) => ({ label: x, win: cardWin === x }));
-
-    return [
-      { title: "WINNER", items: winnerItems },
-      { title: "ODD/EVEN", items: oddEvenItems },
-      { title: "COLOR", items: colorItems },
-      { title: "UNDER/OVER", items: uoItems },
-      { title: "CARD", items: cardItems },
-    ];
-  }, [card?.rank, res?.mainWinner, res?.sideMarkets]);
+      return {
+        title: market.marketName,
+        items,
+      };
+    });
+  }, [w.results]);
 
   return (
     <AnimatePresence>
@@ -173,24 +120,20 @@ const AAAMatchResult = ({ isOpen, onClose, gameId, mid, dataOverride }) => {
             <div className="overflow-y-auto">
               {/* Round Id */}
               <div className="text-end text-[12px] text-black py-2 px-3">
-                <span className="font-semibold">Round Id: {w?.mid || mid}</span>
+                <span className="font-bold">Round Id: {w.roundId || mid}</span>
               </div>
 
               {/* Winner name + card + badge */}
               <div className="flex flex-col items-center gap-2 pb-2">
-                {!!card?.rank && (
-                  <div className="text-[13px] font-semibold">
-                    {res?.mainWinner || ""}
-                  </div>
-                )}
+
                 <div className="flex items-center justify-center py-2">
                   <img
-                    src={cardSrc(card?.value, card?.rank)}
+                    src={cardSrc(cardCode)}
                     alt="card"
                     className="w-[50px] border border-black rounded-[12px] shadow"
                   />
                 </div>
-                <span className="px-3 py-1 rounded-md bg-[#2fb45f] text-white text-[12px] font-bold">
+                <span className="px-5 py-2.5 rounded-md bg-[#2fb45f] text-white text-[15px] font-bold">
                   Winner
                 </span>
               </div>

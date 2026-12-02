@@ -3,58 +3,92 @@ import React, { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { AnimatePresence, motion } from "framer-motion";
 import { FaTrophy } from "react-icons/fa";
-import { getDresult } from "../../../AsianExchangeSrc/api";
-import { selectSiteHeaderColor } from "../../../AsianExchangeSrc/utils/helper/commonSelectors";
-
-// Helper: Find winner's player number by result string ("Player 8" → 8)
-const winnerNum = (winnerStr) => {
-  const num = /([0-9]+)/.exec(winnerStr);
-  return num ? num[1] : null;
-};
+import { getDresult } from "../../../api";
+import { selectSiteHeaderColor } from "../../../utils/helper/commonSelectors";
 
 const Cards32A = ({ isOpen, onClose, gameId: gmid, result }) => {
-  const mid = result?.mid;
-  const [resData, setResData] = useState(null);
+  const mid = result?.mid || result?.roundId;
+  const [resData, setResData] = useState(result || null);
 
   const fetchData = async () => {
     try {
       const res = await getDresult(gmid, "card32", mid);
-      setResData(res.data.winner);
+      const data = res?.data?.data?.[0] || res?.data?.data || res?.data;
+      if (data) setResData(data);
     } catch (error) {
-      console.error("Error fetching sportsbook data:", error);
+      console.error("Error fetching result:", error);
     }
   };
 
   useEffect(() => {
-    if (isOpen) fetchData();
-  }, [isOpen]);
+    if (result) {
+      setResData(result);
+    } else if (isOpen && mid) {
+      fetchData();
+    }
+  }, [isOpen, mid, result]);
 
   const headerColor = useSelector(selectSiteHeaderColor());
 
-  // Structure: player hands in correct order: 8,9,10,11
+  const playersMap = {
+    "Player 8": [],
+    "Player 9": [],
+    "Player 10": [],
+    "Player 11": [],
+  };
+
+  const rawCards = resData?.cards;
+  if (rawCards && typeof rawCards === "object" && !Array.isArray(rawCards)) {
+    playersMap["Player 8"] = Array.isArray(rawCards.PLAYER_8)
+      ? rawCards.PLAYER_8
+      : Object.values(rawCards.PLAYER_8 || {});
+    playersMap["Player 9"] = Array.isArray(rawCards.PLAYER_9)
+      ? rawCards.PLAYER_9
+      : Object.values(rawCards.PLAYER_9 || {});
+    playersMap["Player 10"] = Array.isArray(rawCards.PLAYER_10)
+      ? rawCards.PLAYER_10
+      : Object.values(rawCards.PLAYER_10 || {});
+    playersMap["Player 11"] = Array.isArray(rawCards.PLAYER_11)
+      ? rawCards.PLAYER_11
+      : Object.values(rawCards.PLAYER_11 || {});
+  } else {
+    const allCards = typeof rawCards === "string" ? rawCards.split(",") : [];
+    const playerKeys = Object.keys(playersMap);
+    allCards.forEach((card, index) => {
+      const playerKey = playerKeys[index % 4];
+      if (card && card !== "1" && card.length > 2) {
+        playersMap[playerKey].push(card);
+      }
+    });
+  }
+
+  // winner mapping
+  const winMap = {
+    "1": "Player 8",
+    "2": "Player 9",
+    "3": "Player 10",
+    "4": "Player 11",
+    "PLAYER_8": "Player 8",
+    "PLAYER_9": "Player 9",
+    "PLAYER_10": "Player 10",
+    "PLAYER_11": "Player 11",
+    "8": "Player 8",
+    "9": "Player 9",
+    "10": "Player 10",
+    "11": "Player 11",
+  };
+
+  const rawWinner = resData?.winner || resData?.win || "";
+  const winner = winMap[String(rawWinner).toUpperCase()] || String(rawWinner);
+
   const players = [
-    {
-      label: "Player 8",
-      hand: resData?.details?.["Player 8"] || { cards: [] },
-    },
-    {
-      label: "Player 9",
-      hand: resData?.details?.["Player 9"] || { cards: [] },
-    },
-    {
-      label: "Player 10",
-      hand: resData?.details?.["Player 10"] || { cards: [] },
-    },
-    {
-      label: "Player 11",
-      hand: resData?.details?.["Player 11"] || { cards: [] },
-    },
+    { label: "Player 8", cards: playersMap["Player 8"] },
+    { label: "Player 9", cards: playersMap["Player 9"] },
+    { label: "Player 10", cards: playersMap["Player 10"] },
+    { label: "Player 11", cards: playersMap["Player 11"] },
   ];
 
-  const winner = resData?.winner || "";
-  const winnerIndex = players.findIndex(
-    (p) => winner.replace(/\s+/g, "") === p.label.replace(/\s+/g, "")
-  );
+  const winnerIndex = players.findIndex((p) => p.label === winner);
 
   return (
     <AnimatePresence>
@@ -77,9 +111,8 @@ const Cards32A = ({ isOpen, onClose, gameId: gmid, result }) => {
             <div
               className="flex items-center justify-between px-4 py-2 text-white font-bold text-sm"
               style={{
-                background: `linear-gradient(180deg, ${
-                  headerColor?.start || "#0d47a1"
-                }, ${headerColor?.end || "#1976d2"})`,
+                background: `linear-gradient(180deg, ${headerColor?.start || "#0d47a1"
+                  }, ${headerColor?.end || "#1976d2"})`,
               }}
             >
               <span>32 CARDS - A</span>
@@ -92,7 +125,7 @@ const Cards32A = ({ isOpen, onClose, gameId: gmid, result }) => {
             </div>
             {/* Round Id */}
             <div className="px-4 py-2 text-[12px] text-black border-b border-gray-200">
-              <span className="font-semibold">Round Id: {result?.mid}</span>
+              <span className="font-bold">Round Id: {result?.mid}</span>
             </div>
             {/* Players List */}
             <div className="p-4">
@@ -103,19 +136,32 @@ const Cards32A = ({ isOpen, onClose, gameId: gmid, result }) => {
                     key={player.label}
                     className="flex items-center gap-3 mb-3 last:mb-0"
                   >
-                    <div className="font-semibold text-[12px] text-black whitespace-nowrap">
+                    <div className="font-bold text-[12px] text-black whitespace-nowrap">
                       {player.label} <span>-</span>
                     </div>
 
                     {/* Render cards as images from public/cards/ folder */}
                     <div className="flex gap-1 ">
-                      {player.hand && player.hand.cards ? (
-                        player.hand.cards.map((cardStr, i) => (
+                      {player.cards.length > 0 ? (
+                        player.cards.map((card, i) => (
                           <img
                             key={i}
-                            src={`/cards/${cardStr}.webp`}
-                            alt={cardStr}
+                            src={
+                              String(card).endsWith(".png")
+                                ? `/card/${card}`
+                                : String(card).endsWith("_")
+                                  ? `/card/${card}.png`
+                                  : /^[SHDC][0-9AJQK]+$/i.test(String(card))
+                                    ? `/card/${card}_.png`
+                                    : `/cards/${card}.webp`
+                            }
+                            alt={card}
                             className="w-[30px] rounded-md border border-black shadow"
+                            onError={(e) => {
+                              if (!e.currentTarget.src.includes("/card/0.png")) {
+                                e.currentTarget.src = "/card/0.png";
+                              }
+                            }}
                           />
                         ))
                       ) : (
@@ -125,9 +171,8 @@ const Cards32A = ({ isOpen, onClose, gameId: gmid, result }) => {
 
                     {/* Trophy icon color changes if winner */}
                     <FaTrophy
-                      className={`ml-2 text-[15.75px] ${
-                        isWinner ? "text-green-600" : "text-red-500 rotate-180"
-                      }`}
+                      className={`ml-2 text-[15.75px] ${isWinner ? "text-green-600" : "text-red-500 rotate-180"
+                        }`}
                     />
                   </div>
                 );

@@ -15,13 +15,22 @@ const SportsPage = () => {
 
   const isSportsbook = searchParams.has("sportsbook");
   const { matches: cricketMatches } = useSelector(
-    (state) => state.matches.cricket,
+    (state) =>
+      state.auraMatches?.cricket?.matches?.data?.length
+        ? state.auraMatches.cricket
+        : state.matches.cricket,
   );
   const { matches: soccerMatches } = useSelector(
-    (state) => state.matches.soccer,
+    (state) =>
+      state.auraMatches?.soccer?.matches?.data?.length
+        ? state.auraMatches.soccer
+        : state.matches.soccer,
   );
   const { matches: tennisMatches } = useSelector(
-    (state) => state.matches.tennis,
+    (state) =>
+      state.auraMatches?.tennis?.matches?.data?.length
+        ? state.auraMatches.tennis
+        : state.matches.tennis,
   );
 
   const sportLockStatus = {

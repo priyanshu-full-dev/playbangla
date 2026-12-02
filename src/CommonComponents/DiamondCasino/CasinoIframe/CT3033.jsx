@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
-import WinPopup from "../../Popup/WinPopup";
-import { resolveDTL } from "../WinLogic/CT3033";
+import UniversalCasinoIframe from "../UniversalCasinoIframe";
+
 
 const CountdownCircle = ({ timeLeft, initialTime }) => {
   const percentage = Math.max(0, Math.min(100, (initialTime / 20) * 100));
@@ -38,7 +38,7 @@ const CasinoCard = ({ value }) => {
   return <img src={imgSrc} alt={`Card ${value}`} className="w-[23px]" />;
 };
 
-const CT3033CasinoIframe = ({ gameId, data, setSelfSuspend }) => {
+const CT3033CasinoIframe = ({ gameId, data, setSelfSuspend, iframeUrl }) => {
   const domainDetails = useSelector((state) => state.domainConfig);
 
   const [round, setRound] = useState(null);
@@ -53,50 +53,50 @@ const CT3033CasinoIframe = ({ gameId, data, setSelfSuspend }) => {
   const initialTimeRef = useRef(0);
 
   // Update round and restart timer
-// When new round arrives, reset timer
-useEffect(() => {
-  const newRound = data?.data?.t1?.[0];
-  if (newRound?.mid) {
-    const newTime = Number(newRound?.autotime || 0);
+  // When new round arrives, reset timer
+  useEffect(() => {
+    const newRound = data?.data?.t1?.[0];
+    if (newRound?.mid) {
+      const newTime = Number(newRound?.autotime || 0);
 
-    // Set base and round info
-    initialTimeRef.current = newTime;
-    setRound(newRound);
-    setTimeLeft(newTime);
+      // Set base and round info
+      initialTimeRef.current = newTime;
+      setRound(newRound);
+      setTimeLeft(newTime);
 
-    // Reset timer start so next animation restarts cleanly
-    startTimeRef.current = null;
-  }
-}, [data]);
-
-// Run animation
-useEffect(() => {
-  if (!round?.mid || !initialTimeRef.current) return;
-
-  let animationFrame;
-
-  const tick = (timestamp) => {
-    // Set the start reference on first frame
-    if (!startTimeRef.current) {
-      startTimeRef.current = timestamp;
+      // Reset timer start so next animation restarts cleanly
+      startTimeRef.current = null;
     }
+  }, [data]);
 
-    const elapsed = (timestamp - startTimeRef.current) / 1000; // ms → s
-    const remaining = Math.max(0, initialTimeRef.current - elapsed);
+  // Run animation
+  useEffect(() => {
+    if (!round?.mid || !initialTimeRef.current) return;
 
-    setTimeLeft(remaining);
+    let animationFrame;
 
-    if (remaining > 0) {
-      animationFrame = requestAnimationFrame(tick);
-    }
-  };
+    const tick = (timestamp) => {
+      // Set the start reference on first frame
+      if (!startTimeRef.current) {
+        startTimeRef.current = timestamp;
+      }
 
-  // Start animation immediately
-  animationFrame = requestAnimationFrame(tick);
+      const elapsed = (timestamp - startTimeRef.current) / 1000; // ms → s
+      const remaining = Math.max(0, initialTimeRef.current - elapsed);
 
-  // Cleanup
-  return () => cancelAnimationFrame(animationFrame);
-}, [round?.mid]);
+      setTimeLeft(remaining);
+
+      if (remaining > 0) {
+        animationFrame = requestAnimationFrame(tick);
+      }
+    };
+
+    // Start animation immediately
+    animationFrame = requestAnimationFrame(tick);
+
+    // Cleanup
+    return () => cancelAnimationFrame(animationFrame);
+  }, [round?.mid]);
 
 
   // Update self-suspend state
@@ -138,10 +138,10 @@ useEffect(() => {
     if (apiResult && apiResult.mid === mid) {
       winn.win = apiResult.result;
       setWinData(winn);
-    setWinFlag(true);
+      setWinFlag(true);
     }
 
-    
+
   }, [round?.C1, round?.C2, round?.C3, round?.mid, data]);
 
   // Derive label for WinPopup
@@ -158,20 +158,23 @@ useEffect(() => {
     <div className="bg-black aspect-video relative w-full h-full overflow-hidden">
       {/* Game iframe */}
       <div className="relative w-full aspect-video bg-black">
-        {winFlag && <WinPopup result={winData} label={label} />}
+
 
         {/* {!loaded && (
           <div className="absolute inset-0 flex items-center justify-center text-white">
             <img src="/casino/universe.gif" alt="universe" className="h-[220px] w-[220px] object-contain" />
           </div>
         )} */}
-        <iframe
-          src={`https://casino.diamondcricketid.com/swiftdizire/?id=${"dtl20"}&muted`}
-          className="absolute top-0 left-0 w-full h-full border-0"
-          allow="autoplay; fullscreen"
-          onLoad={() => setLoaded(true)}
-          // sandbox="allow-same-origin allow-scripts allow-popups allow-forms allow-autoplay"
+        <UniversalCasinoIframe
+          gameId={gameId || "3033"}
+          iframeUrl={iframeUrl}
         />
+        {data?.badgeresult && (
+          <div className="absolute h-[100%] w-[100%] top-0">
+            <div className="absolute left-0 bottom-1/2 w-full p-[5px] box-content flex justify-center z-20"><div className="px-[6px] py-[6px] min-h-[20px] text-[14px] leading-[21px] font-normal text-black uppercase
+          bg-[linear-gradient(-180deg,#fd8f3b_0%,#fd3523_100%)] rounded-[16px_2px]">{data?.badgeresult} WIN</div></div>
+          </div>
+        )}
       </div>
 
       {/* Overlay */}

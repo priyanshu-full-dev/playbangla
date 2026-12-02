@@ -2,8 +2,8 @@
 
 import React, { useState, useCallback, useEffect, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { handleOpenPlaceBet } from "../../../AsianExchangeSrc/redux/slices/placeBetSlice";
-import PlaceBet from "../../../AuraExchangeSrc/components/PlaceBet";
+import { handleOpenPlaceBet } from "../../../redux/slices/placeBetSlice";
+import PlaceBet from "../../AuraPlaceBet";
 
 // Typography
 const FS_LABEL = "text-[12px]";
@@ -45,7 +45,7 @@ const SectionHeader = ({ title }) => (
       className="text-white flex justify-between items-center h-[26px] px-2 rounded-t-sm"
       style={{ background: "linear-gradient(-180deg, #2E4B5E 0%, #243A48 82%)" }}
     >
-      <span className={`${FS_HEAD} font-semibold uppercase`}>{title}</span>
+      <span className={`${FS_HEAD} font-bold uppercase`}>{title}</span>
     </div>
   </div>
 );
@@ -72,7 +72,7 @@ const MiniTitle = ({ title }) => (
       className="text-white flex justify-between items-center h-[26px] px-2 rounded-t-sm"
       style={{ background: "linear-gradient(-180deg, #2E4B5E 0%, #243A48 82%)" }}
     >
-      <span className={`${FS_HEAD} font-semibold uppercase`}>{title}</span>
+      <span className={`${FS_HEAD} font-bold uppercase`}>{title}</span>
     </div>
   </div>
 );
@@ -97,8 +97,8 @@ const PLBadges = ({ profit, loss }) => {
   if (!showP && !showL) return null;
   return (
     <div className="flex items-center gap-2">
-      {showP ? <span className={`${FS_BADGE} font-semibold text-green-600`}>P {p}</span> : null}
-      {showL ? <span className={`${FS_BADGE} font-semibold text-red-600`}>L {l}</span> : null}
+      {showP ? <span className={`${FS_BADGE} font-bold text-green-600`}>P {p}</span> : null}
+      {showL ? <span className={`${FS_BADGE} font-bold text-red-600`}>L {l}</span> : null}
     </div>
   );
 };
@@ -142,7 +142,7 @@ const OptionRow = ({
   return (
     <div className="border-b border-[#7e97a7]">
       <div className={`grid ${isCardRow ? "grid-cols-[60%_40%]" : "grid-cols-[60%_20%_20%]"}`}>
-        <div className="p-2 font-semibold col-span-1">
+        <div className="p-2 font-bold col-span-1">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               {icons && icons.map((icon, i) => <span key={i} className={FS_ROW_LABEL}>{icon}</span>)}
@@ -153,7 +153,7 @@ const OptionRow = ({
               <PLBadges profit={plProfit} loss={plLoss} />
               {extraPL !== null && (
                 <span
-                  className={`${FS_BADGE} font-semibold ${Number(extraPL) > 0 ? "text-green-600" : "text-red-600"}`}
+                  className={`${FS_BADGE} font-bold ${Number(extraPL) > 0 ? "text-green-600" : "text-red-600"}`}
                 >
                   {Math.abs(Number(extraPL))}
                 </span>
@@ -242,11 +242,11 @@ const TileColumn = ({ title, min, max, items, onTile, locked, plForTile, isSuspe
                 </div>
               )}
               <div className={`${FS_ODDS}`}>{it.oddsObj?.back?.odds ?? "-"}</div>
-              <div className={`${FS_VALUE} font-semibold opacity-95`}>{it.oddsObj?.back?.value ?? "-"}</div>
+              <div className={`${FS_VALUE} font-bold opacity-95`}>{it.oddsObj?.back?.value ?? "-"}</div>
               <div className="flex items-center gap-2">
                 <PLBadges profit={pl.profitSum} loss={pl.lossSum} />
                 {delta !== null && (
-                  <span className={`${FS_BADGE} font-semibold ${baselineNet + Number(delta) > 0 ? "text-green-600" : "text-red-600"}`}>
+                  <span className={`${FS_BADGE} font-bold ${baselineNet + Number(delta) > 0 ? "text-green-600" : "text-red-600"}`}>
                     {Math.abs(baselineNet + Number(delta))}
                   </span>
                 )}
@@ -289,7 +289,7 @@ const HorizontalPlaceBet = ({ columns, activeItem, payload, onReSelect }) => {
                     </div>
                   )}
                   <div className={`${FS_ODDS} mt-1`}>{item.oddsObj?.back?.odds ?? "-"}</div>
-                  <div className={`${FS_VALUE} font-semibold opacity-95`}>{item.oddsObj?.back?.value ?? "-"}</div>
+                  <div className={`${FS_VALUE} font-bold opacity-95`}>{item.oddsObj?.back?.value ?? "-"}</div>
                 </Tile>
               ))}
             </div>
@@ -304,7 +304,7 @@ const HorizontalPlaceBet = ({ columns, activeItem, payload, onReSelect }) => {
 };
 
 // Build unified 'opt'
-const toOpt = ({ marketId, market, mid, selectionId, odds, value, min, max,eventId }) => ({
+const toOpt = ({ marketId, market, mid, selectionId, odds, value, min, max, eventId }) => ({
   marketId: String(marketId ?? ""),
   market: String(market ?? "").toUpperCase(),
   mid: String(mid ?? ""),
@@ -456,8 +456,8 @@ const FullMarketCards5 = ({ eventId, eventNames, isSuspended, data = [] }) => {
     const filteredBets = (placedBets || []).filter((pb) => {
       return (
         pb.marketId === opt.marketId &&
-          pb.matchId?.toString() === opt.eventId?.toString() &&
-          pb.roundId?.toString() === opt.mid?.toString()
+        pb.matchId?.toString() === opt.eventId?.toString() &&
+        pb.roundId?.toString() === opt.mid?.toString()
       );
     });
 

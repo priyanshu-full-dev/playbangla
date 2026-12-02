@@ -1,375 +1,185 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import FullMarketCards from "../FullMarketCards/FullMarketCards";
 import CT3030CasinoIframe from "../CasinoIframe/CT3030";
 import Teen20 from "../Result/Teen20";
 
-function CT3030({ gameId, data, socketDis }) {
-  // console.error({ gameId, data, socketDis });
-
+function CT3030({ gameId, data, socketDis, result, iframeUrl }) {
   const [selectedResult, setSelectedResult] = useState(null);
   const [showTeen20, setShowTeen20] = useState(false);
   const [roundId, setRoundId] = useState(null);
   const [selfSuspend, setSelfSuspend] = useState(false);
 
+  const iframeWrapperRef = useRef(null);
+  const [iframeHeight, setIframeHeight] = useState(
+    typeof window !== "undefined"
+      ? Math.min(320, Math.round((window.innerWidth * 9) / 16))
+      : 220,
+  );
+
+  useEffect(() => {
+    const updateHeight = () => {
+      if (iframeWrapperRef.current) {
+        setIframeHeight(iframeWrapperRef.current.offsetHeight);
+      }
+    };
+
+    updateHeight();
+
+    const resizeObserver = new ResizeObserver(updateHeight);
+
+    if (iframeWrapperRef.current) {
+      resizeObserver.observe(iframeWrapperRef.current);
+    }
+
+    window.addEventListener("resize", updateHeight);
+
+    return () => {
+      resizeObserver.disconnect();
+      window.removeEventListener("resize", updateHeight);
+    };
+  }, []);
+
   const defaultCardProps = {
     layout: "col",
     bgColor: "#72bbef",
-    cardWidth: "110px",
-    cardPadding: "4px 0",
+    cardWidth: "100px",
+    cardPadding: "2px 0",
     shadow: "0 2px 7px 1px #67828be6",
-    labelColor: "black",
+    labelColor: "#23282c",
     oddsColor: "black",
     valueColor: "black",
   };
 
   const gameData = Array.isArray(data) ? data : data?.data?.t2 || [];
 
-  const isSuspended =
-    gameData?.[0]?.gstatus === "0" ||
-    gameData?.[0]?.gstatus === undefined ||
-    data?.data?.t1?.[0]?.desc !== "1,1,1,1,1,1" ||
-    selfSuspend ||
-    socketDis;
-
   useEffect(() => {
-    const newRoundId = gameData?.[0]?.mid;
-
+    const newRoundId = data?.roundId || gameData?.[0]?.mid;
     if (newRoundId !== undefined) {
       setRoundId(newRoundId);
     }
-  }, [gameData]);
+  }, [data, gameData]);
 
+  const marketArr =
+    (Array.isArray(data?.marketArr) && data.marketArr) ||
+    (Array.isArray(data?.data?.marketArr) && data.data.marketArr) ||
+    (Array.isArray(data?.diamondCasinoOdds?.marketArr) && data.diamondCasinoOdds.marketArr) ||
+    [];
 
-  const multiplier = {
-    pair: 1,
-    flush: 4,
-    straight: 6,
-    trio: 30,
-    "straight flush": 40,
-  };
+  const groupedOptions = marketArr.map((market) => {
+    const runners = Array.isArray(market?.runners)
+      ? market.runners
+      : market?.runners && typeof market.runners === "object"
+      ? Object.values(market.runners)
+      : [];
 
+    const runnersName = market?.runnersName || {};
 
-  const groupedOptions = [
-    {
-      title: "WINNER",
-      options: [
-        {
-          label: "Player A",
-          odds: 1.98,
-          value: "1875476",
-          selectionId: "winner-a",
-          marketId: `${gameId}-1`,
-          market: "WINNER",
-          mid: roundId,
-          game_id: gameId
-        },
-        {
-          label: "Player B",
-          odds: 1.98,
-          value: "1787235",
-          selectionId: "winner-b",
-          marketId: `${gameId}-1`,
-          market: "WINNER",
-          mid: roundId,
-          game_id: gameId,
-        },
-      ],
-      min: 50,
-      max: 25000,
-    },
+    const options = runners.map((r, i) => {
+      const runnerIdStr = String(r?.selectionId ?? "");
+      const runnerName =
+        runnersName[runnerIdStr] ||
+        runnersName[r?.selectionId] ||
+        (runnersName && typeof runnersName === "object" ? Object.values(runnersName)[i] : null) ||
+        r?.name ||
+        r?.runnerName ||
+        (i === 0 ? "PLAYER A" : i === 1 ? "PLAYER B" : `Runner ${i + 1}`);
 
-    {
-      title: "3 BACCARAT",
-      options: [
-        {
-          label: "Baccarat A",
-          odds: 1.98,
-          value: "500000",
-          selectionId: "baccarat-a",
-          marketId: `${gameId}-11`,
-          market: "BACCARAT",
-          mid: roundId,
-          game_id: gameId,
+      return {
+        label: runnerName,
+        odds: r?.price?.back?.[0]?.price ?? r?.odds ?? 0,
+        value: String(r?.price?.back?.[0]?.size ?? r?.value ?? 0),
+        selectionId: r?.selectionId ?? i + 1,
+        marketId: market?.marketId,
+        market: market?.marketName,
+        mid: roundId,
+        game_id: gameId,
+      };
+    });
 
-        },
-        {
-          label: "Baccarat B",
-          odds: 1.98,
-          value: "500000",
-          selectionId: "baccarat-b",
-          marketId: `${gameId}-11`,
-          market: "BACCARAT",
-          mid: roundId,
-          game_id: gameId,
+    const isSuspended =
+      runners.length > 0 && runners.every((r) => r?.status === "SUSPEND");
 
-        },
-      ],
-      min: 50,
-      max: 25000,
-    },
-
-    {
-      title: "TOTAL",
-      options: [
-        {
-          label: "Total A",
-          odds: 2,
-          value: "500000",
-          selectionId: "total-a",
-          marketId: `${gameId}-10`,
-          market: "TOTAL",
-          mid: roundId,
-          game_id: gameId,
-
-        },
-        {
-          label: "Total B",
-          odds: 2,
-          value: "500000",
-          selectionId: "total-b",
-          marketId: `${gameId}-10`,
-          market: "TOTAL",
-          mid: roundId,
-          game_id: gameId,
-
-        },
-      ],
-      min: 50,
-      max: 25000,
-    },
-
-
-
-    // {
-    //   title: "COLOR",
-    //   options: [
-    //     {
-    //       label: "Black A",
-    //       odds: 1.98,
-    //       value: "500000",
-    //       selectionId: "black-a",
-    //       marketId: `${gameId}-12`,
-    //       market: "COLOR",
-    //       mid: roundId,
-    //       color: "black", icons: ["♠", "♣"]
-    //     },
-    //     {
-    //       label: "Red A",
-    //       odds: 1.98,
-    //       value: "500000",
-    //       selectionId: "red-a",
-    //       marketId: `${gameId}-12`,
-    //       market: "COLOR",
-    //       mid: roundId,
-    //       color: "red", icons: ["♦", "♥"]
-    //     },
-    //   ],
-    //   min: 100,
-    //   max: 100000,
-    // },
-    //
-    // {
-    //   title: "",
-    //   options: [
-    //     {
-    //       label: "Black B",
-    //       odds: 1.98,
-    //       value: "500000",
-    //       selectionId: "black-b",
-    //       marketId: `${gameId}-13`,
-    //       market: "COLOR",
-    //       mid: roundId,
-    //       color: "black", icons: ["♠", "♣"]
-
-    //     },
-    //     {
-    //       label: "Red B",
-    //       odds: 1.98,
-    //       value: "500000",
-    //       selectionId: "red-b",
-    //       marketId: `${gameId}-13`,
-    //       market: "COLOR",
-    //       mid: roundId,
-    //       color: "red", icons: ["♦", "♥"]
-    //     },
-    //   ],
-    //   min: 100,
-    //   max: 100000,
-    // },
-
-    // {
-    //   title: "PAIR PLUS",
-    //   options: [
-    //     {
-    //       label: "Flush A",
-    //       odds: multiplier.flush,
-    //       value: "500000",
-    //       selectionId: "flush-a",
-    //       marketId: `${gameId}-14`,
-    //       market: "FLUSH",
-    //       mid: roundId,
-    //       game_id: gameId,
-
-    //     },
-    //     {
-    //       label: "Flush B",
-    //       odds: multiplier.flush,
-    //       value: "500000",
-    //       selectionId: "flush-b",
-    //      marketId: `${gameId}-14`,
-    //       market: "FLUSH",
-    //       mid: roundId,
-    //       game_id: gameId,
-
-    //     },
-    //   ],
-    //   min: 100,
-    //   max: 100000,
-    // },
-
-
-    // {
-    //   title: "",
-    //   options: [
-    //     {
-    //       label: "Straight A",
-    //       odds: multiplier.straight,
-    //       value: "500000",
-    //       selectionId: "straight-a",
-    //      marketId: `${gameId}-14`,
-    //       market: "STRAIGHT",
-    //       mid: roundId,
-    //       game_id: gameId,
-
-    //     },
-    //     {
-    //       label: "Straight B",
-    //       odds: multiplier.straight,
-    //       value: "500000",
-    //       selectionId: "straight-b",
-    //          marketId: `${gameId}-14`,
-    //       market: "STRAIGHT",
-    //       mid: roundId,
-    //       game_id: gameId,
-
-    //     },
-    //   ],
-    //   min: 100,
-    //   max: 100000,
-    // },
-    // {
-    //   title: "",
-    //   options: [
-    //     {
-    //       label: "Trio A",
-    //       odds: multiplier.trio,
-    //       value: "500000",
-    //       selectionId: "trio-a",
-    //           marketId: `${gameId}-14`,
-    //       market: "TRIO",
-    //       mid: roundId,
-    //       game_id: gameId,
-
-    //     },
-    //     {
-    //       label: "Trio B",
-    //       odds: multiplier.trio,
-    //       value: "500000",
-    //       selectionId: "trio-b",
-    //           marketId: `${gameId}-14`,
-    //       market: "TRIO",
-    //       mid: roundId,
-    //       game_id: gameId,
-
-    //     },
-    //   ],
-    //   min: 100,
-    //   max: 100000,
-    // },
-    // {
-    //   title: "",
-    //   options: [
-    //     {
-    //       label: "Straight Flush A",
-    //       odds: multiplier["straight flush"],
-    //       value: "500000",
-    //       selectionId: "sflush-a",
-    //      marketId: `${gameId}-14`,
-    //       market: "STRAIGHT FLUSH",
-    //       mid: roundId,
-    //       game_id: gameId,
-
-    //     },
-    //     {
-    //       label: "Straight Flush B",
-    //       odds: multiplier["straight flush"],
-    //       value: "500000",
-    //       selectionId: "sflush-b",
-    //        marketId: `${gameId}-14`,
-    //       market: "STRAIGHT FLUSH",
-    //       mid: roundId,
-    //       game_id: gameId,
-
-    //     },
-    //   ],
-    //   min: 100,
-    //   max: 100000,
-    // },
-
-  ];
+    return {
+      title: market?.marketName || "WINNER",
+      options,
+      min: market?.min,
+      max: market?.max,
+      isSuspended,
+    };
+  });
 
   return (
     <div className="w-full">
-      {/* Iframe */}
-      <CT3030CasinoIframe gameId={gameId} data={data}
-        setSelfSuspend={(bool) => setSelfSuspend(bool)}
-      />
+      {/* Fixed Iframe */}
+      <div
+        ref={iframeWrapperRef}
+        className="fixed top-[56px] left-0 right-0 z-50 bg-white"
+      >
+        <CT3030CasinoIframe
+          gameId={gameId}
+          data={data}
+          setSelfSuspend={setSelfSuspend}
+          iframeUrl={iframeUrl}
+        />
+      </div>
 
-      {/* Market Groups */}
-      {groupedOptions.map(
-        (group, idx) =>
-          group.options?.length > 0 && (
-            <FullMarketCards
-              key={idx}
-              title={group.title}
-              options={group.options}
-              min={group.min}
-              max={group.max}
-              {...defaultCardProps}
-              eventId={gameId}
-              eventNames={"teen20"}
-              isSuspended={isSuspended}
-            />
-          )
-      )}
+      {/* Dynamic Space */}
+      <div style={{ paddingTop: `${iframeHeight + 2}px` }}>
+        {groupedOptions.map(
+          (group, idx) =>
+            group.options?.length > 0 && (
+              <FullMarketCards
+                key={idx}
+                title={group.title}
+                options={group.options}
+                min={group.min}
+                max={group.max}
+                {...defaultCardProps}
+                eventId={gameId}
+                eventNames="teen20"
+                isSuspended={group.isSuspended}
+              />
+            )
+        )}
 
-      {/* Recent Results */}
-      {Array.isArray(data?.result) && data?.result?.length > 0 && (
-        <div className="bg-black px-2 flex justify-start items-center overflow-x-scroll max-w-[100vw] mt-2 py-4 overflow-y-hidden">
-          <p className="text-white font-bold text-[0.9rem]" style={{ textWrap: "nowrap" }}>
-            Recent Result
-          </p>
-          <div className="flex gap-2 pl-2 grow">
-            {data?.result?.map((item, index) => (
-              <button
-                key={index}
-                onClick={() => {
-                  setSelectedResult(item);
-                  setShowTeen20(true);
-                }}
-                className={`${item?.result == "1"
-                  ? "bg-[#72bbef]"
-                  : item?.result == "2"
-                    ? "bg-[#f9a9ba]"
-                    : "bg-yellow-300"
-                  } w-8 h-6 rounded-full text-black font-bold grid place-items-center`}
-              >
-                {item?.result == "1" ? "A" : "B"}
-              </button>
-            ))}
+        {/* Recent Results */}
+        {Array.isArray(result) && result.length > 0 && (
+          <div className="bg-black h-[42px] px-2.5 flex items-center w-full mt-1 select-none overflow-hidden">
+            {/* TITLE */}
+            <p className="text-white font-bold text-[14px] sm:text-[15px] whitespace-nowrap shrink-0 pr-2.5">
+              Recent Result
+            </p>
+
+            {/* RESULT BUTTONS */}
+            <div
+              className="flex items-center gap-[9px] overflow-x-auto overflow-y-hidden grow min-w-0 [&::-webkit-scrollbar]:hidden"
+              style={{
+                scrollbarWidth: "none",
+                msOverflowStyle: "none",
+              }}
+            >
+              {result.map((item, index) => (
+                <button
+                  key={item?.roundId || index}
+                  type="button"
+                  onClick={() => {
+                    setSelectedResult(item);
+                    setShowTeen20(true);
+                  }}
+                  className={`w-[32px] h-[28px] rounded-full text-black font-bold text-[12px] flex items-center justify-center shrink-0 active:scale-95 transition-transform shadow-sm cursor-pointer ${item?.winner === "A"
+                      ? "bg-[#72bbef]"
+                      : item?.winner === "B"
+                        ? "bg-[#f9a9ba]"
+                        : "bg-yellow-300"
+                    }`}
+                >
+                  {item?.winner}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       <Teen20
         isOpen={showTeen20}

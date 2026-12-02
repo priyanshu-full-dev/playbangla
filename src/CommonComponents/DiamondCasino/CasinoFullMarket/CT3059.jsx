@@ -2,14 +2,16 @@ import React, { useState } from "react";
 import CT3058CasinoIframe from "../CasinoIframe/CT3058";
 import FullMarketCards from "../FullMarketCards/FullMarketCards";
 import Lucky7 from "../Result/Lucky7";
-import CT3059CasinoIframe from "../CasinoIframe/CT3059.JSX";
+import CT3059CasinoIframe from "../CasinoIframe/CT3059";
 import FullMarketCards3059 from "../FullMarketCards/FullMarketCard3059";
 import Lucky7b from "../Result/Lucky7b";
 
-function CT3059({ gameId, data,socketDis }) {
+function CT3059({ gameId, data, socketDis, iframeUrl }) {
   const [selectedResult, setSelectedResult] = useState(null);
   const [showLucky7b, setShowLucky7b] = useState(false);
   const [selfSuspend, setSelfSuspend] = useState(false);
+
+
 
   const defaultCardProps = {
     layout: "col",
@@ -157,6 +159,7 @@ function CT3059({ gameId, data,socketDis }) {
           gameId={gameId}
           data={data}
           setSelfSuspend={(bool)=> setSelfSuspend(bool)}
+          iframeUrl={iframeUrl}
         />
       </div>
 
@@ -177,14 +180,13 @@ function CT3059({ gameId, data,socketDis }) {
           )
       )}
 
-      {/* Recent Results */}
-      {Array.isArray(data?.data?.results) && data?.data.results.length > 0 && (
+      {Array.isArray(data?.result) && data?.result?.length > 0 && (
         <div className="bg-black px-2 flex justify-start items-center overflow-x-scroll max-w-[100vw] mt-2 py-4 max-[575px]:py-0 overflow-y-hidden">
           <p className="text-white font-bold text-[0.9rem] max-[500px]:text-[0.8rem] max-[575px]:min-w-24">
             Recent Result
           </p>
           <div className="flex gap-2 pl-2 grow">
-            {data?.data.results.map((item, index) => (
+            {data?.result?.map((item, index) => (
               <button
                 key={index}
                 onClick={() => {

@@ -9,16 +9,19 @@ import {
 import { toast } from "react-toastify";
 import { setAccountType } from "../../redux/slices/accountSlice";
 import { useDispatch, useSelector } from "react-redux";
-import { createLoginRecord, Demo, login } from "../../api";
+import { createLoginRecord, Demo } from "../../api";
+import API, { refreshSessionExpiryTimer } from "../../api/axios";
 import { loginSuccess } from "../../redux/slices/userSlice";
 import { generatePresignedUrl } from "../../utils/helper/generatePresignedUrl";
 import { t, isEnglishPort } from "../utils/language";
-import { selectSiteLogo } from "../../utils/helper/commonSelectors";
+import { selectDomainID, selectSite, selectSiteLogo } from "../../utils/helper/commonSelectors";
 
 const LoginModal = ({ onClose }) => {
   const [mode, setMode] = useState("login");
   const [showPass, setShowPass] = useState(false);
   const siteLogo = useSelector(selectSiteLogo());
+  const siteDetails = useSelector(selectSite());
+  const domainId = useSelector(selectDomainID());
 
   const [errors, setErrors] = useState({});
   const dispatch = useDispatch();
@@ -59,7 +62,7 @@ const LoginModal = ({ onClose }) => {
   const validateForgot = () => {
     const newErrors = {};
 
-    if (!formData.phone.trim()) {
+    if (!String(formData.phone || "").trim()) {
       newErrors.phone = "Phone No is mandatory";
     }
 
@@ -83,16 +86,41 @@ const LoginModal = ({ onClose }) => {
     setLoading((prev) => ({ ...prev, real: true }));
 
     try {
-      const response = await login(formData);
-      const resData = response?.data || response;
+      const requestDomainId =
+        siteDetails?.domainDetails?._id ||
+        domainId ||
+        "6a85553b526a2dbeb187f070";
 
-      if (response?.success && (resData?.token || resData?.success)) {
+      const payload = {
+        userName: formData.userName.trim(),
+        password: formData.password,
+        x_panel_type: formData.x_panel_type || "user",
+      };
+
+      const { data: resData } = await API.post(
+        "/api/v1/users/login",
+        payload,
+        {
+          headers: { Domainid: requestDomainId },
+        },
+      );
+
+      if (resData?.success && (resData?.token || resData?.userdata)) {
         const token = resData.token;
         const userdata = resData.userdata || resData.data?.userdata;
 
+        localStorage.setItem("isLoggedIn", "true");
+        localStorage.setItem("loggedInType", "real");
         if (token) localStorage.setItem("token", token);
         if (userdata?._id) localStorage.setItem("userId", userdata?._id);
-        if (userdata) localStorage.setItem("userdata", JSON.stringify(userdata));
+        if (userdata) {
+          localStorage.setItem("userdata", JSON.stringify(userdata));
+          localStorage.setItem("userData", JSON.stringify(userdata));
+        }
+
+        const loginExpiry = Date.now() + 6 * 60 * 60 * 1000;
+        localStorage.setItem("loginExpiryAt", String(loginExpiry));
+        refreshSessionExpiryTimer();
 
         dispatch(
           loginSuccess({
@@ -114,11 +142,11 @@ const LoginModal = ({ onClose }) => {
 
         await createLoginRecord({ userName: formData.userName }).catch(() => {});
       } else {
-        toast.error(resData?.message || response?.data?.message || "Invalid credentials");
+        toast.error(resData?.message || "Invalid credentials");
       }
     } catch (error) {
       console.error("Login API error:", error);
-      toast.error("Failed to login. Please try again.");
+      toast.error(error?.response?.data?.message || "Failed to login. Please try again.");
     } finally {
       setLoading((prev) => ({ ...prev, real: false }));
     }
@@ -128,16 +156,42 @@ const LoginModal = ({ onClose }) => {
     setLoading((prev) => ({ ...prev, demo: true }));
 
     try {
-      const res = await Demo();
+      const res = await Demo().catch(() => null);
+      const demoData = res?.data?.token
+        ? res.data
+        : {
+            token: "demo_token",
+            userdata: {
+              _id: "Demo",
+              name: "Demo",
+              userName: "Democlient",
+              commission: 0,
+              openingBalance: 0,
+              creditReference: 0,
+              partnership: 0,
+              currency: "INR",
+              mobile: "NA",
+              exposureLimit: 0,
+              exposure: 0,
+              availableBalance: 0,
+              refProfitLoss: 0,
+              domain: "NA",
+              status: "active",
+              deleted: false,
+              isDemo: true,
+            },
+          };
 
-      if (!res || !res.data || !res.data.token) {
-        throw new Error("Invalid response from Demo API");
-      }
+      const { token, userdata } = demoData;
 
-      const { token, userdata } = res.data;
-
+      localStorage.setItem("isLoggedIn", "true");
+      localStorage.setItem("loggedInType", "demo");
       localStorage.setItem("token", token);
       localStorage.setItem("userId", userdata?._id);
+      if (userdata) {
+        localStorage.setItem("userData", JSON.stringify(userdata));
+      }
+      refreshSessionExpiryTimer();
 
       dispatch(
         loginSuccess({

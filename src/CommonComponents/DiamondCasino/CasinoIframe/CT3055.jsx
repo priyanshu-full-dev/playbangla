@@ -1,140 +1,215 @@
-import { useEffect, useRef, useState } from "react";
-import { useSelector } from "react-redux";
+import { memo, useEffect } from "react";
+import TimerOverlay from "./TimerOverlay";
+import UniversalCasinoIframe from "../UniversalCasinoIframe";
 
-const CountdownCircle = ({ timeLeft, initialTime }) => {
-  const percentage = (timeLeft / initialTime) * 100;
-  const angle = 360 * (percentage / 100);
+/* =========================================================
+   CARD COMPONENT
+========================================================= */
 
-  const color = timeLeft > 10 ? "#22c55e" : "#ef4444";
+const CasinoCard = memo(
+  ({
+    value,
+    rotate = false,
+    hidePlaceholder = false,
+  }) => {
+    const card = String(value || "").trim();
 
+    const isPlaceholder =
+      !card ||
+      card === "0" ||
+      card === "1";
 
-
-  return (
-    <div className="relative w-12 h-12 m-2">
-      <div className="absolute inset-0 rounded-full border-[6px] border-gray-700" />
-      <div
-        className="absolute inset-0 rounded-full"
-        style={{
-          background: `conic-gradient(${color} ${angle}deg, transparent 0deg)`,
-          WebkitMask:
-            "radial-gradient(circle 70% at center, transparent 71%, black 72%)",
-          mask: "radial-gradient(circle 70% at center, transparent 71%, black 72%)",
-        }}
-      />
-      <div className="absolute inset-[6px] rounded-full bg-black flex items-center justify-center">
-        <span className="text-white font-bold text-sm">
-          {Math.max(0, Math.round(timeLeft))}
-        </span>
-      </div>
-    </div>
-  );
-};
-
-/** Card display */
-const CasinoCard = ({ value }) => {
-  if (!value) return null;
-  const imgSrc = value === "1" ? "/cards/0.webp" : `/cards/${value}.webp`;
-  return <img src={imgSrc} alt={`Card ${value}`} className="w-[23px]" />;
-};
-
-
-const CT3055CasinoIframe = ({ gameId, data, setSelfSuspend }) => {
-  const domainDetails = useSelector((state) => state.domainConfig);
-
-  const [round, setRound] = useState(null);
-
-  const initialTime = useRef(Number(round?.autotime) || 0);
-  const [timeLeft, setTimeLeft] = useState(initialTime.current);
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    const newRound = data?.data?.t1?.[0];
-    if (newRound?.mid) {
-      setRound(newRound);
-      const newTime = Number(newRound?.autotime);
-      initialTime.current = newTime;
-      setTimeLeft(newTime);
+    if (hidePlaceholder && isPlaceholder) {
+      return null;
     }
 
-  }, [data]);
+    const imgSrc = isPlaceholder
+      ? "/cards/0.webp"
+      : `/card/${card}.png`;
 
-  // ✅ Countdown timer
+    return (
+      <img
+        src={imgSrc}
+        alt={
+          isPlaceholder
+            ? "Hidden Card"
+            : `Card ${card}`
+        }
+        className={`w-[23px] h-auto object-contain ${rotate ? "rotate-90" : ""
+          }`}
+        loading="eager"
+        draggable={false}
+      />
+    );
+  },
+);
+
+CasinoCard.displayName = "CasinoCard";
+
+/* =========================================================
+   MAIN COMPONENT
+========================================================= */
+
+const CT3055CasinoIframe = ({
+  gameId,
+  data,
+  setSelfSuspend,
+  iframeUrl,
+}) => {
+  /* =========================================================
+     SOCKET ROUND1
+  ========================================================= */
+
+  const round = data?.data ?? data ?? {};
+
+  const roundId = round?.roundId;
+
+  const cardsArr = round?.cardsArr || {};
+
+  const playerCards =
+    cardsArr?.PLAYER || {};
+
+  const bankerCards =
+    cardsArr?.BANKER || {};
+
+  const leftSec = Number(
+    round?.leftSec ?? 0,
+  );
+
+  const status = String(
+    round?.status || "",
+  )
+    .toUpperCase()
+    .trim();
+
+
   useEffect(() => {
-    let start = Date.now();
-    let rafId;
+    setSelfSuspend(
+      status === "SUSPEND" ||
+      status === "SUSPENDED" ||
+      leftSec <= 2,
+    );
+  }, [
+    status,
+    leftSec,
+    setSelfSuspend,
+  ]);
 
-    const tick = () => {
-      const elapsed = (Date.now() - start) / 1000;
-      const remaining = initialTime.current - elapsed;
 
-      if (remaining <= 0) {
-        setTimeLeft(0);
-        return;
-      }
 
-      setTimeLeft(remaining);
-      rafId = requestAnimationFrame(tick);
-    };
+  const playerCard1 =
+    playerCards?.card_1 || "0";
 
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [round?.mid]);
+  const playerCard2 =
+    playerCards?.card_2 || "0";
 
-  useEffect(() => {
-    setSelfSuspend(timeLeft <= 2);
-  }, [timeLeft, setSelfSuspend]);
+  const playerCard3 =
+    playerCards?.card_3 || "0";
+
+  const bankerCard1 =
+    bankerCards?.card_1 || "0";
+
+  const bankerCard2 =
+    bankerCards?.card_2 || "0";
+
+  const bankerCard3 =
+    bankerCards?.card_3 || "0";
 
   return (
-    <div className="bg-black aspect-video relative w-full h-full overflow-hidden">
-      {/* Game iframe */}
-      <div className="relative w-full aspect-video bg-black">
-        {/* {!loaded && (
-          <div className="absolute inset-0 flex items-center justify-center text-white">
-            <img src="/casino/universe.gif" alt="universe" className="h-[220px] w-[220px] object-contain"/>
-          </div>
-        )} */}
-        <iframe
-          src={`https://casino.diamondcricketid.com/swiftdizire/?id=baccarat&muted`}
-          className="absolute top-0 left-0 w-full h-full border-0"
-          allow="autoplay; fullscreen"
-          onLoad={() => setLoaded(true)}
-          // sandbox="allow-same-origin allow-scripts allow-popups allow-forms allow-autoplay"
-        />
-      </div>
+    <div className="bg-black aspect-video relative w-full overflow-hidden">
+      {/* =====================================================
+          IFRAME
+      ===================================================== */}
 
-      {/* Overlay */}
-      <div className="absolute inset-0 z-[10] flex flex-col justify-start p-2">
-        {/* Top row with timer */}
-        <div className="flex justify-between items-start">
-          <div>
-            <p className="text-white text-sm font-bold">RID: {round?.mid}</p>
-          </div>
-          <CountdownCircle
-            timeLeft={timeLeft}
-            initialTime={initialTime.current}
-            color={domainDetails?.primaryColor}
+      <UniversalCasinoIframe
+        gameId={gameId || "99.0001"}
+        iframeUrl={iframeUrl}
+      />
+      {data?.badgeresult && (
+        <div className="absolute h-[100%] w-[100%] top-0">
+          <div className="absolute left-0 bottom-1/2 w-full p-[5px] box-content flex justify-center z-20"><div className="px-[6px] py-[6px] min-h-[20px] text-[14px] leading-[21px] font-normal text-black uppercase
+          bg-[linear-gradient(-180deg,#fd8f3b_0%,#fd3523_100%)] rounded-[16px_2px]">{data?.badgeresult} WIN</div></div>
+        </div>
+      )}
+
+      {/* =====================================================
+          TIMER
+      ===================================================== */}
+
+      <div className="absolute inset-0 z-[10] pointer-events-none">
+        <div className="flex justify-end items-start p-1">
+          <TimerOverlay
+            mid={roundId}
+            gameTime={
+              status === "SUSPEND" ||
+                status === "SUSPENDED"
+                ? 0
+                : leftSec
+            }
+            totalTime={20}
           />
         </div>
+      </div>
 
-        {/* Player cards */}
-        <div>
-          {/* Player A */}
-          <div className="flex flex-col -mt-[40px]">
-            <p className="text-white font-bold text-[13px]">PLAYER</p>
-            <div className="flex gap-1">
-              <CasinoCard value={round?.C1} />
-              <CasinoCard value={round?.C2} />
-              <CasinoCard value={round?.C3} />
+      {/* =====================================================
+          CARD OVERLAY
+      ===================================================== */}
+
+      <div className="absolute top-0 left-0 z-[11] min-w-[125px] min-h-[125px] bg-[#00000066] p-1 pointer-events-none">
+        {/* ================= RID ================= */}
+
+        <p className="text-white text-[10px] font-bold leading-tight">
+          RID: {roundId || "----"}
+        </p>
+
+        {/* ================= PLAYER ================= */}
+
+        <div className="flex flex-col mt-[2px]">
+          <p className="text-white font-bold text-[12.5px] leading-tight">
+            PLAYER
+          </p>
+
+          <div className="flex items-center gap-1 min-h-[31px]">
+            <CasinoCard
+              value={playerCard1}
+            />
+
+            <CasinoCard
+              value={playerCard2}
+            />
+
+            <div className="w-[31px] flex justify-center">
+              <CasinoCard
+                value={playerCard3}
+                rotate={true}
+                hidePlaceholder={true}
+              />
             </div>
           </div>
+        </div>
 
-          {/* Player B */}
-          <div className="flex flex-col">
-            <p className="text-white font-bold text-[13px]">BANKER</p>
-            <div className="flex gap-1">
-              <CasinoCard value={round?.C4} />
-              <CasinoCard value={round?.C5} />
-              <CasinoCard value={round?.C6} />
+        {/* ================= BANKER ================= */}
+
+        <div className="flex flex-col mt-[2px]">
+          <p className="text-white font-bold text-[12.5px] leading-tight">
+            BANKER
+          </p>
+
+          <div className="flex items-center gap-1 min-h-[31px]">
+            <CasinoCard
+              value={bankerCard1}
+            />
+
+            <CasinoCard
+              value={bankerCard2}
+            />
+
+            <div className="w-[31px] flex justify-center">
+              <CasinoCard
+                value={bankerCard3}
+                rotate={true}
+                hidePlaceholder={true}
+              />
             </div>
           </div>
         </div>

@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
-import WinPopup from "../../Popup/WinPopup";
-import { getDresult } from "../../../AsianExchangeSrc/api";
-import { resolveAAA } from "../WinLogic/CT3040";
+import UniversalCasinoIframe from "../UniversalCasinoIframe";
+
 
 const BASE_SECONDS = 20; // full circle = 20s
 
@@ -49,7 +48,7 @@ const CasinoCard = ({ value }) => {
   return <img src={imgSrc} alt={`Card ${value}`} className="w-[23px] mt-2" />;
 };
 
-const CT3040CasinoIframe = ({ gameId, data, setSelfSuspend }) => {
+const CT3040CasinoIframe = ({ gameId, data, setSelfSuspend, iframeUrl }) => {
   const domainDetails = useSelector((state) => state.domainConfig);
   const round = data?.data?.t1?.[0];
 
@@ -58,6 +57,8 @@ const CT3040CasinoIframe = ({ gameId, data, setSelfSuspend }) => {
   const [loaded, setLoaded] = useState(false);
   const [winFlag, setWinFlag] = useState(false);
   const [winData, setWinData] = useState(null);
+
+
 
   // refs for smoothing and control
   const targetRem = useRef(BASE_SECONDS); // the "autotime" target when last synced
@@ -180,16 +181,16 @@ const CT3040CasinoIframe = ({ gameId, data, setSelfSuspend }) => {
   }, [round?.mid]);
 
 
- 
 
-useEffect(() => {
+
+  useEffect(() => {
     const apiResult = data?.data?.results?.[0];
     let winn = {
       win: "",
-      card:round?.C1,
-      mid : round?.mid,
+      card: round?.C1,
+      mid: round?.mid,
     };
-    if ( round?.C1 === '1' || !round?.mid) {
+    if (round?.C1 === '1' || !round?.mid) {
       setWinFlag(false);
       setWinData(null);
       return;
@@ -201,7 +202,7 @@ useEffect(() => {
       setWinFlag(true);
     }
 
-}, [round?.C1, round?.mid]);
+  }, [round?.C1, round?.mid]);
 
 
 
@@ -211,7 +212,7 @@ useEffect(() => {
     label = "AMAR (A, 2, 3, 4, 5, 6)"
   } else if (winData?.win === "Akbar") {
     label = "AKBAR (7, 8, 9, 10)"
-  } else  if (winData?.win === "Anthony") {
+  } else if (winData?.win === "Anthony") {
     label = "ANTHONY (J, Q, K)"
   }
 
@@ -220,18 +221,21 @@ useEffect(() => {
       {/* Game iframe */}
       <div className="relative w-full aspect-video bg-black">
         {/* Overlay popup on win */}
-        {winFlag &&
-          <WinPopup result={winData} label={label}  />
-        }
+
         {!loaded && (
           <div className="absolute inset-0 flex items-center justify-center text-white"></div>
         )}
-        <iframe
-          src={`https://casino.diamondcricketid.com/swiftdizire/?id=aaa&muted`}
-          className="absolute top-0 left-0 w-full h-full "
-          allow="autoplay; fullscreen"
+        <UniversalCasinoIframe
+          gameId={gameId || "3040"}
+          iframeUrl={iframeUrl}
           onLoad={() => setLoaded(true)}
         />
+        {data?.badgeresult && (
+          <div className="absolute h-[100%] w-[100%] top-0">
+            <div className="absolute left-0 bottom-1/2 w-full p-[5px] box-content flex justify-center z-20"><div className="px-[6px] py-[6px] min-h-[20px] text-[14px] leading-[21px] font-normal text-black uppercase
+          bg-[linear-gradient(-180deg,#fd8f3b_0%,#fd3523_100%)] rounded-[16px_2px]">{data?.badgeresult} WIN</div></div>
+          </div>
+        )}
       </div>
 
       {/* Overlay content */}

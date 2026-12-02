@@ -1,16 +1,49 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+
 import FullMarketCards3044 from "../FullMarketCards/FullMarketCard3044";
 import CT3044CasinoIframe from "../CasinoIframe/CT3044";
-import FullMarketCards3044_2 from "../FullMarketCards/FullMarketCard3044-2";
 import PokerOneDay from "../Result/PokerOneDay";
+import { selectSiteTopHeaderColor } from "../../../utils/helper/commonSelectors";
+import { useSelector } from "react-redux";
 
-function CT3044({ gameId, data, socketDis }) {
+function CT3044({ gameId, data, socketDis, result, iframeUrl }) {
   const [selectedResult, setSelectedResult] = useState(null);
-  const [showPoker, setShowPoker] = useState(false);
+  const [showTeen20, setShowTeen20] = useState(false);
+  const [roundId, setRoundId] = useState(null);
   const [selfSuspend, setSelfSuspend] = useState(false);
+  const TopHeaderColor = useSelector(selectSiteTopHeaderColor());
+  const iframeWrapperRef = useRef(null);
+  const [iframeHeight, setIframeHeight] = useState(
+    typeof window !== "undefined"
+      ? Math.min(320, Math.round((window.innerWidth * 9) / 16))
+      : 220,
+  );
+
+  useEffect(() => {
+    const updateHeight = () => {
+      if (iframeWrapperRef.current) {
+        setIframeHeight(iframeWrapperRef.current.offsetHeight);
+      }
+    };
+
+    updateHeight();
+
+    const resizeObserver = new ResizeObserver(updateHeight);
+
+    if (iframeWrapperRef.current) {
+      resizeObserver.observe(iframeWrapperRef.current);
+    }
+
+    window.addEventListener("resize", updateHeight);
+
+    return () => {
+      resizeObserver.disconnect();
+      window.removeEventListener("resize", updateHeight);
+    };
+  }, []);
 
   const defaultCardProps = {
-    layout: "row",
+    layout: "col",
     bgColor: "#72bbef",
     cardWidth: "110px",
     cardPadding: "4px 0",
@@ -21,197 +54,140 @@ function CT3044({ gameId, data, socketDis }) {
   };
 
   const gameData = Array.isArray(data) ? data : data?.data?.t2 || [];
-  const bonusData = data?.data?.t3 || [];
-  const marketIds = ["30441", "30442", "30443", "30444"];
-  const bonusGroup = {
-    title: "POKER FANCY",
-    options: bonusData.map((item,index) => ({
-      label: item.nation,
-      back: {
-        odds: parseFloat(item.b1) || 0,
-        value: parseFloat(item.bs1) || 0,
-      },
-      selectionId: `${item.sid}`,
-      marketId: `${gameId}-bonus`,
-      market: "pokerfancy",
-      mid: `${marketIds[index]}`,
-      gstatus: item.gstatus ?? "SUSPENDED",
-        min: 50,
-        max: 25000,
+
+  useEffect(() => {
+    const newRoundId = data?.roundId || gameData?.[0]?.mid;
+    if (newRoundId !== undefined) {
+      setRoundId(newRoundId);
+    }
+  }, [data, gameData]);
+
+  const groupedOptions = (data?.marketArr || []).map((market) => ({
+    title: market.marketName,
+    options: market.runners.map((r, i) => ({
+      label: market.runnersName?.[String(r.selectionId)] || "",
+      odds: r.price?.back?.[0]?.price ?? 0,
+      value: String(r.price?.back?.[0]?.size ?? 0),
+      selectionId: r.selectionId,
+      marketId: market.marketId,
+      market: market.marketName,
+      mid: roundId,
+      game_id: gameId,
     })),
-  };
-
-
-  const isSuspended = gameData?.[0]?.gstatus === "SUSPENDED" || socketDis;
-  const roundId = gameData?.[0]?.mid;
-
-  const t2 = gameData;
-
-  // 🧠 Convert to customOdds format dynamically
-  const customOdds = {};
-
-  // t2.forEach(item => {
-  //   // Normalize key name (case-insensitive consistent)
-  //   const key = item.nation.trim().toUpperCase();
-
-  //   // Only include entries where both odds or sizes exist (optional)
-  //   if (item.b1 !== "0" || item.l1 !== "0") {
-  //     customOdds[key] = {
-  //       back: {
-  //         odds: parseFloat(item.b1) || 0,
-  //         value: parseFloat(item.bs1) || 0,
-  //       },
-  //       lay: {
-  //         odds: parseFloat(item.l1) || 0,
-  //         value: parseFloat(item.ls1) || 0,
-  //       },
-  //     };
-  //   }
-  // });
-  const t1Desc = data?.data?.t1?.[0]?.desc;
-  const isCustomOddsActive = t1Desc === "1,1,1,1,1,1";
-
-  t2.forEach((item) => {
-    const key = item.nation?.trim()?.toUpperCase() || "";
-    if (isCustomOddsActive && item.gstatus == "ACTIVE") {
-      customOdds[key] = {
-        back: {
-          odds: 1.98,
-          value: 30000,
-        },
-        lay: {
-          odds: 0,
-          value: 30000,
-        },
-      };
-    } else {
-      // 🧩 Normal odds assignment
-      if (item.b1 !== "0" || item.l1 !== "0") {
-        customOdds[key] = {
-          back: {
-            odds: parseFloat(item.b1) || 0,
-            value: parseFloat(item.bs1) || 0,
-          },
-          lay: {
-            odds: parseFloat(item.l1) || 0,
-            value: parseFloat(item.ls1) || 0,
-          },
-        };
-      }
-    }
-  });
-
-  const groups = {
-    WINNER: {
-      "PLAYER A": { label: "PLAYER A" },
-      "PLAYER B": { label: "PLAYER B" },
-    },
-  };
-
-  const groupedOptions = Object.entries(groups).map(
-    ([title, nations], groupIndex) => {
-      const options = Object.keys(nations).map((nation) => {
-        const item =
-          t2.find(
-            (g) =>
-              g.nation?.trim().toLowerCase() === nation?.trim().toLowerCase()
-          ) || {};
-
-        const config = nations[nation];
-        const custom = customOdds[nation] || {};
-
-        return {
-          label: config.label,
-          back: {
-            odds: custom.back?.odds ?? item.rate ?? "-",
-            value: custom.back?.value ?? item.bs1 ?? "-",
-          },
-          lay: {
-            odds: custom.lay?.odds ?? item.rate ?? "-",
-            value: custom.lay?.value ?? item.bs1 ?? "-",
-          },
-          selectionId: `${item.sid}`,
-          marketId: `${gameId}${groupIndex + 1}`,
-          market: title,
-          mid: roundId,
-          gstatus: item.gstatus ?? "SUSPENDED",
-          game_id: gameId,
-        };
-      });
-
-      return { title, options };
-    }
-  );
-
+    min: market.min,
+    max: market.max,
+    isSuspended: market?.runners?.every((r) => r?.status === "SUSPEND"),
+  }));
 
   return (
-    <div className="relative w-full">
-      <div className="relative w-full h-full overflow-hidden">
+    <div className="w-full">
+      {/* Fixed Iframe */}
+      <div
+        ref={iframeWrapperRef}
+        className="fixed top-[56px] left-0 right-0 z-50 bg-white"
+      >
         <CT3044CasinoIframe
           gameId={gameId}
           data={data}
-          setSelfSuspend={(bool) => setSelfSuspend(bool)}
+          setSelfSuspend={setSelfSuspend}
+          iframeUrl={iframeUrl}
         />
-      </div>
 
-      {groupedOptions.map(
-        (group, idx) =>
-          group.options?.length > 0 && (
-            <FullMarketCards3044
-              key={idx}
-              title={group.title}
-              options={group.options}
-              min={50}
-              max={25000}
-              {...defaultCardProps}
-              eventId={gameId}
-              eventNames={"poker"}
-              isSuspended={isSuspended || gameData.length === 0 || selfSuspend}
-              // suspendRunner={true}
-            />
-          )
-      )}
-      {/* 🎲 Bonus Market (Back Only) */}
-      {/* {bonusGroup.options.length > 0 && (
-        <FullMarketCards3044_2
-          title={bonusGroup.title}
-          options={bonusGroup.options}
-          min={100}
-          max={50000}
-          eventId={gameId}
-          eventNames={"poker"}
-          isSuspended={isSuspended || selfSuspend}
-        />
-      )} */}
-
-      {/* 🕹️ Recent Results */}
-      {Array.isArray(data?.data?.results) && data?.data.results.length > 0 && (
-        <div className="bg-black px-2 flex justify-start items-center overflow-x-scroll max-w-[100vw] mt-2 py-4 max-[575px]:py-0 overflow-y-hidden">
-          <p className="text-white font-bold text-[0.9rem] max-[500px]:text-[0.8rem] max-[575px]:min-w-24">
-            Recent Result
-          </p>
-          <div className="flex gap-2 pl-2 grow">
-            {data?.data.results.map((item, index) => (
-              <button
-                key={index}
-                onClick={() => {
-                  setSelectedResult(item);
-                  setShowPoker(true);
-                }}
-                className={`${
-                  item?.result == "A" ? "bg-[#72bbef]" : "bg-[#f9a9ba]"
-                } w-8 h-6 rounded-l-[20px] my-[4px] rounded-r-[20px] text-black font-bold grid place-items-center max-[550px]:text-[0.8rem]`}
-              >
-                {item?.result == "A" ? "A" : "B"}
-              </button>
-            ))}
+        <div class="uc-poker-markets-scroll">
+          <div class="pokerMarkets" id="marketScroll">
+            <div class="poker-con">
+              <div class="row">
+                <div class="col-6 playerA">
+                  <span
+                    style={{
+                      background: `linear-gradient(180deg, ${
+                        TopHeaderColor?.start || "#045662"
+                      }, ${TopHeaderColor?.end || "#045662"})`,
+                    }}
+                    className="!text-[black]"
+                  >
+                    PLAYER A
+                  </span>
+                </div>
+                <div class="col-6 playerB">
+                  <span  style={{
+                      background: `linear-gradient(180deg, ${
+                        TopHeaderColor?.start || "#045662"
+                      }, ${TopHeaderColor?.end || "#045662"})`,
+                    }} className="!text-[black]">PLAYER B</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
-      )}
+      </div>
+
+      {/* Dynamic Space */}
+      <div style={{ paddingTop: `${iframeHeight + 2}px` }}>
+        {groupedOptions.map(
+          (group, idx) =>
+            group.options?.length > 0 && (
+              <FullMarketCards3044
+                key={idx}
+                title={group.title}
+                options={group.options}
+                min={group.min}
+                max={group.max}
+                {...defaultCardProps}
+                eventId={gameId}
+                eventNames="20-20 POKER"
+                isSuspended={group.isSuspended}
+              />
+            ),
+        )}
+
+        {/* Recent Results */}
+        {Array.isArray(result) && result.length > 0 && (
+          <div className="bg-black h-[42px] px-2.5 flex items-center w-full mt-1 select-none overflow-hidden">
+            {/* TITLE */}
+            <p className="text-white font-bold text-[14px] sm:text-[15px] whitespace-nowrap shrink-0 pr-2.5">
+              Recent Result
+            </p>
+
+            {/* RESULT BUTTONS */}
+            <div
+              className="flex items-center gap-[8px] overflow-x-auto overflow-y-hidden grow min-w-0 [&::-webkit-scrollbar]:hidden"
+              style={{
+                scrollbarWidth: "none",
+                msOverflowStyle: "none",
+              }}
+            >
+              {result.map((item, index) => (
+                <button
+                  key={index}
+                  type="button"
+                  onClick={() => {
+                    setSelectedResult(item);
+                    setShowTeen20(true);
+                  }}
+                  className={`${
+                    item?.winner === "PLAYER A" || item?.winner === "A"
+                      ? "bg-[#72bbef]"
+                      : item?.winner === "PLAYER B" || item?.winner === "B"
+                        ? "bg-[#f9a9ba]"
+                        : "bg-yellow-300"
+                  } w-[28px] h-[28px] min-w-[32px] rounded-full text-black font-bold text-[12px] flex items-center justify-center shrink-0 active:scale-95 transition-transform shadow-sm cursor-pointer`}
+                >
+                  {item?.winner === "PLAYER A" || item?.winner === "A"
+                    ? "A"
+                    : item?.winner === "PLAYER B" || item?.winner === "B"
+                      ? "B"
+                      : "T"}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
 
       <PokerOneDay
-        isOpen={showPoker}
-        onClose={() => setShowPoker(false)}
+        isOpen={showTeen20}
+        onClose={() => setShowTeen20(false)}
         result={selectedResult}
         gameId={gameId}
       />

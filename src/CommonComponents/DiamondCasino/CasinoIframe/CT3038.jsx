@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
-import WinPopup from "../../Popup/WinPopup";
-import { getDresult } from "../../../AsianExchangeSrc/api";
+import UniversalCasinoIframe from "../UniversalCasinoIframe";
+
 
 const BASE_SECONDS = 20; // full circle = 20s
 
@@ -128,7 +128,7 @@ export const buildDataFor3038Optimized = (round) => {
   };
 };
 
-const CT3038CasinoIframe = ({ gameId, data, setSelfSuspend }) => {
+const CT3038CasinoIframe = ({ gameId, data, setSelfSuspend, iframeUrl }) => {
   const domainDetails = useSelector((state) => state.domainConfig);
   const round = data?.data?.t1?.[0];
 
@@ -293,54 +293,16 @@ const CT3038CasinoIframe = ({ gameId, data, setSelfSuspend }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [round?.mid]);
 
-  // useEffect to detect new result and trigger popup
-  // useEffect(() => {
-  //   if (!recentResult?.mid) return;
 
-  //   // Ignore duplicate mid
-  //   if (recentResult.mid === prevResultMid.current) return;
-
-  //   prevResultMid.current = recentResult.mid;
-
-  //   // Clear any existing timeout
-  //   if (timeoutRef.current) {
-  //     clearTimeout(timeoutRef.current);
-  //     timeoutRef.current = null;
-  //   }
-
-  //   // Show popup
-  //   setWinData(recentResult);
-  //   setWinFlag(true);
-
-  //   // Hide after 2 seconds
-  //   timeoutRef.current = setTimeout(() => {
-  //     setWinFlag(false);
-  //     timeoutRef.current = null;
-  //   }, 2000);
-
-  //   // Cleanup when component unmounts or new result arrives
-  //   return () => {
-  //     if (timeoutRef.current) {
-  //       clearTimeout(timeoutRef.current);
-  //       timeoutRef.current = null;
-  //     }
-  //   };
-  // }, [recentResult?.mid]);
-  // Add this new useEffect BELOW your existing useEffect for recentResult
-
-  // Parse desc string into card list
-  // Parse desc string into card list
-  // const descCards = round?.desc
-  // const rounds = "6DD,6CC,9HH,8DD,1,1,8SS,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1"
   const descCards = round?.desc
     ? round?.desc.split(",").map((c) => c.trim())
     : [];
 
   const playerNames = [
-    `PLAYER 8:${round?.C1?round?.C1:"8"}`,
-    `PLAYER 9:${round?.C2?round?.C2:"9"}`,
-    `PLAYER 10:${round?.C3?round?.C3:"10"}`,
-    `PLAYER 11:${round?.C4?round?.C4:"11"}`,
+    `PLAYER 8:${round?.C1 ? round?.C1 : "8"}`,
+    `PLAYER 9:${round?.C2 ? round?.C2 : "9"}`,
+    `PLAYER 10:${round?.C3 ? round?.C3 : "10"}`,
+    `PLAYER 11:${round?.C4 ? round?.C4 : "11"}`,
   ];
   const cValues = [
     Number(round?.C1) || 0,
@@ -379,31 +341,21 @@ const CT3038CasinoIframe = ({ gameId, data, setSelfSuspend }) => {
     <div className="bg-black aspect-video relative w-full h-full overflow-hidden">
       {/* Game iframe */}
       <div className="relative w-full aspect-video bg-black">
-        {/* Overlay popup on win */}
-        {winFlag && (
-          <WinPopup
-            result={{
-              win:
-                winData === "Player 8" ||
-                winData === "Player 9" ||
-                winData === "Player 10" ||
-                winData === "Player 11"
-                  ? 1
-                  : 0,
-            }}
-            label={`${winData || ""}`}
-          />
-        )}
+
         {!loaded && (
           <div className="absolute inset-0 flex items-center justify-center text-white"></div>
         )}
-        <iframe
-          src={`https://casino.diamondcricketid.com/swiftdizire/?id=card32&muted`}
-          className="absolute top-0 left-0 w-full h-full "
-          allow="autoplay; fullscreen"
+        <UniversalCasinoIframe
+          gameId={gameId || "3038"}
+          iframeUrl={iframeUrl}
           onLoad={() => setLoaded(true)}
-          // onLoadedData={() => setLoaded(true)}
         />
+        {data?.badgeresult && (
+          <div className="absolute h-[100%] w-[100%] top-0">
+            <div className="absolute left-0 bottom-1/2 w-full p-[5px] box-content flex justify-center z-20"><div className="px-[6px] py-[6px] min-h-[20px] text-[14px] leading-[21px] font-normal text-black uppercase
+          bg-[linear-gradient(-180deg,#fd8f3b_0%,#fd3523_100%)] rounded-[16px_2px]">{data?.badgeresult} WIN</div></div>
+          </div>
+        )}
       </div>
 
       {/* Overlay content */}
@@ -419,11 +371,10 @@ const CT3038CasinoIframe = ({ gameId, data, setSelfSuspend }) => {
             {groupedPlayers.map((player, pi) => (
               <div key={pi}>
                 <p
-                  className={`text-[11px] font-bold uppercase ${
-                    Number(round?.[`C${pi + 1}`]) === maxCValue && maxCValue !== 0
-                      ? "text-green-400"
-                      : "text-[#FFC107]"
-                  }`}
+                  className={`text-[11px] font-bold uppercase ${Number(round?.[`C${pi + 1}`]) === maxCValue && maxCValue !== 0
+                    ? "text-green-400"
+                    : "text-[#FFC107]"
+                    }`}
                 >
                   {player.name}
                 </p>
@@ -431,11 +382,11 @@ const CT3038CasinoIframe = ({ gameId, data, setSelfSuspend }) => {
                   {player.cards.map((card, ci) => {
                     const cardIndex = pi * 1 + ci;
                     const isRevealed = cardIndex < revealedCount;
-                    
+
                     return (
                       <div key={ci} className="w-[17px] ">
                         {" "}
-                        <CasinoCard value={isRevealed ==true ? card : "1"} />
+                        <CasinoCard value={isRevealed == true ? card : "1"} />
                       </div>
                     );
                   })}

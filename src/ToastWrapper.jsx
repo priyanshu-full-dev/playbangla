@@ -20,7 +20,7 @@ export default function ToastWrapper() {
       pauseOnHover
       icon={false}
       transition={fadeScale}
-      style={{ paddingRight: "10px" }}
+      style={{ paddingRight: "10px", zIndex: 9999999 }}
       toastClassName={(context) => {
         if (context?.type === "error") return "exposure-toast error";
         if (context?.type === "warning") return "exposure-toast warning";

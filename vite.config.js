@@ -9,16 +9,20 @@ export default defineConfig({
   plugins: [
     react(),
 
-    // ✅ Deterministic image optimization
-    viteImagemin({
-      gifsicle: { optimizationLevel: 7 },
-      optipng: { optimizationLevel: 7 },
-      mozjpeg: { quality: 80, progressive: true }, // stable JPEGs
-      pngquant: { quality: [0.8, 0.8], speed: 1, strip: true, dithering: 0 }, // 🔒 deterministic PNG
-      svgo: { plugins: [{ name: 'removeViewBox' }, { name: 'cleanupIDs' }] },
-      webp: { quality: 75 },
-      avif: { quality: 60 },
-    }),
+    // Optional image optimization (disabled by default to avoid native pngquant build failures)
+    ...(process.env.ENABLE_IMAGEMIN === 'true'
+      ? [
+          viteImagemin({
+            gifsicle: { optimizationLevel: 7 },
+            optipng: { optimizationLevel: 7 },
+            mozjpeg: { quality: 80, progressive: true },
+            pngquant: { quality: [0.8, 0.8], speed: 1, strip: true, dithering: 0 },
+            svgo: { plugins: [{ name: 'removeViewBox' }, { name: 'cleanupIDs' }] },
+            webp: { quality: 75 },
+            avif: { quality: 60 },
+          }),
+        ]
+      : []),
 
     // ✅ Deterministic compression
     viteCompression({
@@ -36,7 +40,8 @@ export default defineConfig({
   ],
 
   server: {
-    port: 5177,
+    port: 5176,
+    strictPort: true,
     host: true,
   },
 

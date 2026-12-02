@@ -1,90 +1,54 @@
 import { IoCloseSharp } from "react-icons/io5";
 import React, { useEffect, useState } from "react";
-import { selectSiteHeaderColor } from "../../../AsianExchangeSrc/utils/helper/commonSelectors";
+import { selectSiteHeaderColor } from "../../../utils/helper/commonSelectors";
 import { useSelector } from "react-redux";
 import { AnimatePresence, motion } from "framer-motion";
 import { FaTrophy } from "react-icons/fa";
-import { getDresult } from "../../../AsianExchangeSrc/api";
 
 const PokerOneDay = ({ isOpen, onClose, gameId: gmid, result }) => {
-  const mid = result?.mid;
+  console.log({ result });
+
+  const mid = result?.roundId;
   const [resData, setResData] = useState(null);
-
-  const fetchData = async () => {
-    try {
-      const res = await getDresult(gmid, "poker", mid);
-      // assuming API response structure: { winner: { ... } }
-      setResData(res.data.winner);
-    } catch (error) {
-      console.error("Error fetching sportsbook data:", error);
-    }
-  };
-
-  useEffect(() => {
-    if (isOpen) fetchData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen]);
+  const data = result;
 
   const headerColor = useSelector(selectSiteHeaderColor());
 
-  // Map a card object from backend to file name used in /cards/*.webp
-  const mapCardToFileName = (c) => {
-    if (!c) return "";
-    // if backend already gives `card` like "QCC" use it directly
-    if (c.card) return c.card;
+  const allCards = resData?.cards?.split(",") || [];
+  const playerA = [
+    data?.cards?.PLAYER_A?.card_1,
+    data?.cards?.PLAYER_A?.card_2,
+  ].filter(Boolean);
 
-    // fallback: build using rank + suit/rawSuitChar
-    const suitChar = c.rawSuitChar ?? c.suit ?? "";
-    return `${c.rank}${suitChar}${suitChar}`;
-  };
+  const playerB = [
+    data?.cards?.PLAYER_B?.card_1,
+    data?.cards?.PLAYER_B?.card_2,
+  ].filter(Boolean);
 
-  const playerA = resData?.cards?.A?.map(mapCardToFileName) || [];
-  const playerB = resData?.cards?.B?.map(mapCardToFileName) || [];
-  const boardCards = resData?.cards?.board?.map(mapCardToFileName) || [];
+  const boardCards = [
+    data?.cards?.BOARD?.card_1,
+    data?.cards?.BOARD?.card_2,
+    data?.cards?.BOARD?.card_3,
+    data?.cards?.BOARD?.card_4,
+    data?.cards?.BOARD?.card_5,
+  ].filter(Boolean);
 
-  const handLabel = (best5) => {
-    if (!best5) return "";
-    const cat = best5.category;
-    const ranks = best5.ranks?.join(", ");
+  const resultConfig =
+    data?.results?.map((market) => {
+      const cols = [];
+      const wins = [];
 
-    // Adjust mapping as per your poker/teen patti rules
-    const catMap = {
-      1: "High Card",
-      2: "Pair",
-      3: "Two Pair",
-      4: "Three of a Kind",
-      5: "Straight",
-      6: "Flush",
-      7: "Full House",
-      8: "Four of a Kind",
-      9: "Straight Flush",
-    };
+      market.runners.forEach((runner) => {
+        cols.push(market.runnersName[runner.selectionId]);
+        wins.push(runner.result === "WINNER");
+      });
 
-    return `${catMap[cat] || `Category ${cat}`} [${ranks}]`;
-  };
-
-  const resultConfig = [
-    {
-      title: "WINNER",
-      columns: ["PLAYER A", "PLAYER B"],
-      wins: [
-        resData?.result?.mainWinner === "A",
-        resData?.result?.mainWinner === "B",
-      ],
-    },
-    // {
-    //   title: "BEST HAND",
-    //   columns: [
-    //     `PLAYER A: ${handLabel(resData?.result?.playerA?.best5)}`,
-    //     `PLAYER B: ${handLabel(resData?.result?.playerB?.best5)}`,
-    //   ],
-    //   wins: [
-    //     resData?.result?.mainWinner === "A",
-    //     resData?.result?.mainWinner === "B",
-    //   ],
-    // },
-    // other side markets can be added here later
-  ];
+      return {
+        title: market.marketName,
+        columns: cols,
+        wins,
+      };
+    }) || [];
 
   return (
     <AnimatePresence>
@@ -107,12 +71,11 @@ const PokerOneDay = ({ isOpen, onClose, gameId: gmid, result }) => {
             <div
               className="relative flex items-center justify-center px-4 py-2 text-white font-bold text-sm sm:text-base"
               style={{
-                background: `linear-gradient(180deg, ${
-                  headerColor?.start || "#0d47a1"
-                }, ${headerColor?.end || "#1976d2"})`,
+                background: `linear-gradient(180deg, ${headerColor?.start || "#0d47a1"
+                  }, ${headerColor?.end || "#1976d2"})`,
               }}
             >
-              <span className="text-start w-full">1DAY TEEN PATTI</span>
+              <span className="text-start w-full">20-20 POKER - A</span>
               <button
                 onClick={onClose}
                 className="absolute text-[18px] font-bold right-3 top-1/2 -translate-y-1/2 hover:opacity-80"
@@ -124,36 +87,34 @@ const PokerOneDay = ({ isOpen, onClose, gameId: gmid, result }) => {
             {/* Content */}
             <div className="overflow-y-auto">
               {/* Round Id */}
-              <div className="text-end text-[12px] text-black py-2 px-3">
-                <span className="font-semibold">
-                  Round Id: {resData?.mid ?? result?.mid}
-                </span>
+              <div className="text-start text-[12px] text-black py-2 px-2">
+                <span className="font-bold">Round Id: {mid}</span>
               </div>
 
               {/* Players + Board */}
-              <div className="flex flex-col gap-4 items-center py-3 border-b border-[#ccc]">
-                {/* Player A */}
-                <PlayerCards title="Player A" cards={playerA} />
-
-                {resData?.result?.mainWinner === "A" && (
-                  <div className="text-center">
-                    <button className="bg-green-600 text-white font-semibold px-4 py-2 rounded-md">
-                      Winner
-                    </button>
-                  </div>
-                )}
-
+              <div className="flex flex-col gap-4 items-start py-3 border-b border-[#ccc]">
                 {/* Board */}
                 {boardCards?.length > 0 && (
                   <PlayerCards title="Board" cards={boardCards} />
                 )}
 
+                {/* Player A */}
+                <PlayerCards title="Player A" cards={playerA} />
+
                 {/* Player B */}
                 <PlayerCards title="Player B" cards={playerB} />
 
-                {resData?.result?.mainWinner === "B" && (
+                {resData?.win === "11" && (
                   <div className="text-center">
-                    <button className="bg-green-600 text-white font-semibold px-4 py-2 rounded-md">
+                    <button className="bg-green-600 text-white font-bold px-4 py-2 rounded-md">
+                      Winner
+                    </button>
+                  </div>
+                )}
+
+                {resData?.win === "21" && (
+                  <div className="text-center">
+                    <button className="bg-green-600 text-white font-bold px-4 py-2 rounded-md">
                       Winner
                     </button>
                   </div>
@@ -180,15 +141,15 @@ const PokerOneDay = ({ isOpen, onClose, gameId: gmid, result }) => {
 };
 
 const PlayerCards = ({ title, cards }) => (
-  <div className="flex flex-col items-center">
-    <b>{title}</b>
+  <div className="flex  items-center gap-1 px-2">
+    <b className="text-[12px] uppercase">{title} -</b>
     <div className="flex gap-2 mt-1">
       {cards.map((value, i) => (
         <img
           key={i}
-          src={`/cards/${value}.webp`}
+          src={`/card/${value}.png`}
           alt="card"
-          className="w-[50px] border border-black rounded-[18px] shadow"
+          className="w-[30px] border border-black rounded-[6px] shadow"
         />
       ))}
     </div>
@@ -219,7 +180,7 @@ const ResultRow = ({ title, columns, wins }) => {
         }
       `}</style>
       {title && (
-        <div className="font-semibold text-black text-[12px] text-center">
+        <div className="font-bold text-black text-[12px] text-center">
           {title}
         </div>
       )}
@@ -237,9 +198,8 @@ const ResultRow = ({ title, columns, wins }) => {
               <div className="flex items-center gap-2">
                 <span className="text-[12px]">{col}</span> -
                 <FaTrophy
-                  className={`text-[16px] pulse-shadow ${
-                    win ? "text-[green]" : "text-[red] rotate-180"
-                  }`}
+                  className={`text-[16px] pulse-shadow ${win ? "text-[green]" : "text-[red] rotate-180"
+                    }`}
                 />
               </div>
             </motion.div>

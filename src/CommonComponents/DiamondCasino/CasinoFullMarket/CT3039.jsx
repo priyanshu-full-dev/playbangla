@@ -7,7 +7,7 @@ import FullMarketCards3039_3 from "../FullMarketCards/FullMarketCard3039-3";
 import FullMarketCards3039_4 from "../FullMarketCards/FullMarketCard3039-4";
 import FullMarketCards3039_5 from "../FullMarketCards/FullMarketCard3039-5";
 
-function CT3039({ gameId, data, socketDis }) {
+function CT3039({ gameId, data, socketDis, iframeUrl }) {
   const [selectedResult, setSelectedResult] = useState(null);
   const [showTeen, setShowTeen] = useState(false);
   const [selfSuspend, setSelfSuspend] = useState(false);
@@ -345,6 +345,7 @@ const buildLuckyNumberMarket = ({ nations, t2, customOdds, gameId, groupIndex, r
           gameId={gameId}
           data={data}
           setSelfSuspend={(bool) => setSelfSuspend(bool)}
+          iframeUrl={iframeUrl}
         />
       </div>
 

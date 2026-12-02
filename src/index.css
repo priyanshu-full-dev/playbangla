@@ -178,3 +178,55 @@ width: 28px;
 .VIpgJd-yAWNEb-VIpgJd-fmcmS-sn54Q {
   all: unset !important;
 }
+
+.all-bet {
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.vimaan-root .vimaan-bottom-scroller,
+.vimaan-bottom-scroller {
+  overflow-y: scroll !important;
+  scrollbar-width: auto !important;
+  scrollbar-color: #bcbcbc #ffffff !important;
+  scrollbar-gutter: stable;
+  -webkit-overflow-scrolling: touch;
+}
+
+.vimaan-root input::-webkit-outer-spin-button,
+.vimaan-root input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.vimaan-root input[type=number] {
+  -moz-appearance: textfield;
+}
+
+@keyframes sunburstRotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-sunburst {
+  animation: sunburstRotate 40s linear infinite;
+}
+
+@keyframes propSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+.propeller-spin {
+  animation: propSpin 1.8s linear infinite;
+}
+
+@keyframes flewAwayGlow {
+  0% { transform: scale(0.92); opacity: 0.8; }
+  50% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1); opacity: 0.95; }
+}
+.animate-flew-away {
+  animation: flewAwayGlow 0.4s ease-out forwards;
+}

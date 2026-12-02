@@ -1,9 +1,9 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import CT3040CasinoIframe from "../CasinoIframe/CT3040";
 import FullMarketCards5 from "../FullMarketCards/FullMarketCards5";
 import AAAMatchResult from "../Result/AAA";
 
-function CT3040({ gameId, data, socketDis }) {
+function CT3040({ gameId, data, socketDis, iframeUrl }) {
   const [selectedResult, setSelectedResult] = useState(null);
   const [showLucky7, setShowLucky7] = useState(false);
   const [selfSuspend, setSelfSuspend] = useState(false);
@@ -15,6 +15,9 @@ function CT3040({ gameId, data, socketDis }) {
   // Keep a stable memo for results array
   const recentResults = useMemo(() => data?.data?.results || [], [data]);
 
+
+
+
   return (
     <div className="relative w-full">
       {/* Game video/iframe surface */}
@@ -23,6 +26,7 @@ function CT3040({ gameId, data, socketDis }) {
           gameId={gameId}
           data={data}
           setSelfSuspend={(bool) => setSelfSuspend(bool)}
+          iframeUrl={iframeUrl}
         />
       </div>
 
@@ -50,13 +54,12 @@ function CT3040({ gameId, data, socketDis }) {
                   setSelectedResult(item?.mid);
                   setShowLucky7(true);
                 }}
-                className={`${
-                  item?.result == "1"
-                    ? "bg-[#72bbef]"
-                    : item?.result == "2"
+                className={`${item?.result == "1"
+                  ? "bg-[#72bbef]"
+                  : item?.result == "2"
                     ? "bg-[#f9a9ba]"
                     : "bg-yellow-300"
-                } w-8 h-6 rounded-l-[20px] my-[4px] rounded-r-[20px] text-black font-bold grid place-items-center max-[550px]:text-[0.8rem]`}
+                  } w-8 h-6 rounded-l-[20px] my-[4px] rounded-r-[20px] text-black font-bold grid place-items-center max-[550px]:text-[0.8rem]`}
               >
                 {item?.result == "Amar" ? "AM" : item?.result == "Akbar" ? "AK" : "AN"}
               </button>

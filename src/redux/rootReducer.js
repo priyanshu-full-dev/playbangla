@@ -29,6 +29,8 @@ import kabaddiReducer from "./slices/kabaddiSlice";
 import diamondCasinoOddsReducer from "./slices/diamondCasinoOddsSlice";
 import casinoPermissionReducer from "./slices/casinoPermissionSlice";
 import tvReducer from "./slices/tvSlice";
+import lockReducer from "./slices/lockSlice";
+import auraMatchesReducer from "./slices/auraMatchesSlice";
 
 const appReducer = combineReducers({
   authModal: authModalSlice,
@@ -37,6 +39,7 @@ const appReducer = combineReducers({
   account: accountSlice,
   user: userSlice,
   matches: matchesReducer,
+  auraMatches: auraMatchesReducer,
   marketOdds: marketOddsReducer,
   bookmakerOdds: bookmakerOddsReducer,
   fancyOdds: fancyOddsReducer,
@@ -48,7 +51,6 @@ const appReducer = combineReducers({
   greyhound: greyhoundReducer,
   horse: horseReducer,
 
-
   placeBet: placeBetReducer,
   route: routeReducer,
   timezone: timezoneReducer,
@@ -56,7 +58,8 @@ const appReducer = combineReducers({
   kabaddi: kabaddiReducer,
   diamondCasinoOdds: diamondCasinoOddsReducer,
   casinoPermission: casinoPermissionReducer,
-      tv: tvReducer,
+  tv: tvReducer,
+  locks: lockReducer,
 });
 
 const rootReducer = (state, action) => {

@@ -1,79 +1,319 @@
-import React, { useState, useMemo } from "react";
-import CT3040CasinoIframe from "../CasinoIframe/CT3040";
-import FullMarketCards5 from "../FullMarketCards/FullMarketCards5";
-import AAAMatchResult from "../Result/AAA";
+import React, { useEffect, useRef, useState } from "react";
+
 import CT3055CasinoIframe from "../CasinoIframe/CT3055";
 import FullMarketCard3055 from "../FullMarketCards/FullMarketCard3055";
+import CT3055Result from "../Result/CT3055Result";
 
-function CT3055({ gameId, data, socketDis }) {
-  const [selectedResult, setSelectedResult] = useState(null);
-  const [showLucky7, setShowLucky7] = useState(false);
-  const [selfSuspend, setSelfSuspend] = useState(false);
+function CT3055({
+  gameId,
+  data,
+  socketDis,
+  result,
+  iframeUrl,
+}) {
+  const [selectedResult, setSelectedResult] =
+    useState(null);
 
-  // Normalize feed
-  const gameData = Array.isArray(data) ? data : data?.data?.t2 || [];
-  const isSuspended = gameData?.[0]?.gstatus !== "1" || socketDis || selfSuspend;
+  const [showResult, setShowResult] =
+    useState(false);
 
-  // Keep a stable memo for results array
-  const recentResults = useMemo(() => data?.data?.results || [], [data]);
+  const [selfSuspend, setSelfSuspend] =
+    useState(false);
 
+  const iframeWrapperRef = useRef(null);
+
+  const [iframeHeight, setIframeHeight] = useState(
+    typeof window !== "undefined"
+      ? Math.min(320, Math.round((window.innerWidth * 9) / 16))
+      : 220,
+  );
+
+  /* =========================================================
+     SOCKET ROUND
+  ========================================================= */
+
+  const round = data?.data ?? data ?? {};
+
+  const marketArr = Array.isArray(round?.marketArr)
+    ? round.marketArr
+    : [];
+
+  const roundId = round?.roundId;
+
+  /* =========================================================
+     IFRAME HEIGHT
+  ========================================================= */
+
+  useEffect(() => {
+    const element = iframeWrapperRef.current;
+
+    if (!element) return;
+
+    const updateHeight = () => {
+      const nextHeight = element.offsetHeight;
+
+      setIframeHeight((prevHeight) =>
+        prevHeight === nextHeight
+          ? prevHeight
+          : nextHeight,
+      );
+    };
+
+    updateHeight();
+
+    const resizeObserver =
+      new ResizeObserver(updateHeight);
+
+    resizeObserver.observe(element);
+
+    return () => {
+      resizeObserver.disconnect();
+    };
+  }, []);
+
+
+
+  const isSuspended =
+    round?.status === "SUSPEND" ||
+    round?.status === "SUSPENDED" ||
+    selfSuspend;
+
+
+  const recentResults = Array.isArray(result)
+    ? result.slice(0, 10)
+    : [];
+
+  /* =========================================================
+     RESULT WINNER NORMALIZE
+  ========================================================= */
+
+  const getResultWinner = (item) => {
+    const winner = String(item?.winner ?? "")
+      .toUpperCase()
+      .trim();
+
+    /*
+     * Direct socket/history winner values
+     */
+
+    if (winner === "PLAYER") return "PLAYER";
+
+    if (winner === "BANKER") return "BANKER";
+
+    if (winner === "TIE") return "TIE";
+
+    /*
+     * Short values
+     */
+
+    if (winner === "P") return "PLAYER";
+
+    if (winner === "B") return "BANKER";
+
+    if (winner === "T") return "TIE";
+
+    /*
+     * Numeric winner values
+     */
+
+    if (winner === "1") return "PLAYER";
+
+    if (winner === "2") return "BANKER";
+
+    if (winner === "3") return "TIE";
+
+    /*
+     * Old result field fallback
+     */
+
+    const resultValue = String(
+      item?.result ?? "",
+    )
+      .toUpperCase()
+      .trim();
+
+    if (resultValue === "PLAYER") {
+      return "PLAYER";
+    }
+
+    if (resultValue === "BANKER") {
+      return "BANKER";
+    }
+
+    if (resultValue === "TIE") {
+      return "TIE";
+    }
+
+    if (
+      resultValue === "1" ||
+      resultValue === "P"
+    ) {
+      return "PLAYER";
+    }
+
+    if (
+      resultValue === "2" ||
+      resultValue === "B"
+    ) {
+      return "BANKER";
+    }
+
+    if (
+      resultValue === "3" ||
+      resultValue === "T"
+    ) {
+      return "TIE";
+    }
+
+    return "";
+  };
+
+  /* =========================================================
+     RESULT BUTTON CONFIG
+  ========================================================= */
+
+  const getResultButtonConfig = (item) => {
+    const winner = getResultWinner(item);
+
+    if (winner === "PLAYER") {
+      return {
+        label: "P",
+        background:
+          "linear-gradient(180deg, #168eea 0%, #0871c9 100%)",
+      };
+    }
+
+    if (winner === "BANKER") {
+      return {
+        label: "B",
+        background:
+          "linear-gradient(180deg, #c73b4d 0%, #9f1f31 100%)",
+      };
+    }
+
+    if (winner === "TIE") {
+      return {
+        label: "T",
+        background:
+          "linear-gradient(180deg, #18a956 0%, #08773a 100%)",
+      };
+    }
+
+    return {
+      label: "-",
+      background:
+        "linear-gradient(180deg, #888 0%, #555 100%)",
+    };
+  };
+
+  /* =========================================================
+     GET RESULT MID
+  ========================================================= */
+
+  const getResultMid = (item) => {
+    return (
+      item?.mid ||
+      item?.roundId ||
+      item?.round_id ||
+      ""
+    );
+  };
 
   return (
     <div className="relative w-full">
-      {/* Game video/iframe surface */}
-      <div className="relative w-full h-full overflow-hidden">
+      {/* =====================================================
+          CASINO TV
+      ===================================================== */}
+
+      <div
+        ref={iframeWrapperRef}
+        className="fixed top-[56px] left-0 right-0 z-50 bg-white"
+      >
         <CT3055CasinoIframe
           gameId={gameId}
           data={data}
-          setSelfSuspend={(bool) => setSelfSuspend(bool)}
+          setSelfSuspend={setSelfSuspend}
+          iframeUrl={iframeUrl}
         />
       </div>
 
-      {/* Single market layout instance (Winner + 3 mini markets + Cards) */}
-      <div className="mt-2">
+      {/* =====================================================
+          MARKETS
+      ===================================================== */}
+
+      <div
+        style={{
+          paddingTop: `${iframeHeight + 2}px`,
+        }}
+      >
         <FullMarketCard3055
-          eventId={gameId}
+          eventId={round?.eventId || gameId}
+          roundId={roundId}
           eventNames="baccarat"
           isSuspended={isSuspended}
-          options={gameData}
-          min={50}
-          max={25000}
+          marketArr={marketArr}
         />
       </div>
 
-      {/* Recent results ribbon */}
-      {Array.isArray(recentResults) && recentResults.length > 0 && (
-        <div className="bg-black px-2 flex justify-start items-center overflow-x-scroll max-w-[100vw] mt-2 py-4 max-[575px]:py-0 overflow-y-hidden">
-          <p className="text-white font-bold text-[0.9rem] max-[500px]:text-[0.8rem] max-[575px]:min-w-24">
+      {/* =====================================================
+          RECENT RESULT
+      ===================================================== */}
+
+      {recentResults.length > 0 && (
+        <div className="bg-black h-[42px] px-2.5 flex items-center w-full mt-1 select-none overflow-hidden">
+          {/* TITLE */}
+          <p className="text-white font-bold text-[14px] sm:text-[15px] whitespace-nowrap shrink-0 pr-2.5">
             Recent Result
           </p>
-          <div className="flex gap-2 pl-2 grow">
-            {recentResults.map((item, index) => (
-              <button
-                key={index}
-                onClick={() => {
-                  setSelectedResult(item?.mid);
-                  setShowLucky7(true);
-                }}
-                className={`${item?.result == "1"
-                    ? "bg-[#72bbef]"
-                    : item?.result == "2"
-                      ? "bg-[#f9a9ba]"
-                      : "bg-yellow-300"
-                  } w-8 h-6 rounded-l-[20px] my-[4px] rounded-r-[20px] text-black font-bold grid place-items-center max-[550px]:text-[0.8rem]`}
-              >
-                {item?.result == "Amar" ? "AM" : item?.result == "Akbar" ? "AK" : "AN"}
-              </button>
-            ))}
+
+          {/* RESULT BUTTONS */}
+          <div
+            className="flex items-center gap-[6px] overflow-x-auto overflow-y-hidden grow min-w-0 [&::-webkit-scrollbar]:hidden"
+            style={{
+              scrollbarWidth: "none",
+              msOverflowStyle: "none",
+            }}
+          >
+            {recentResults.map((item, index) => {
+              const config = getResultButtonConfig(item);
+              const resultMid = getResultMid(item);
+
+              return (
+                <button
+                  key={resultMid || index}
+                  type="button"
+                  onClick={() => {
+                    if (!resultMid) return;
+                    setSelectedResult(item);
+                    setShowResult(true);
+                  }}
+                  className="w-[28px] h-[28px] min-w-[28px] rounded-full text-white font-bold text-[12px] flex items-center justify-center shrink-0 active:scale-95 transition-transform shadow-sm cursor-pointer"
+                  style={{
+                    background: config.background,
+                    boxShadow: "inset 0 1px 1px rgba(255,255,255,0.25)",
+                  }}
+                >
+                  {config.label}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
 
-      {/* aaa modal */}
-      <AAAMatchResult
-        isOpen={showLucky7}
-        onClose={() => setShowLucky7(false)}
+      {/* =====================================================
+          RESULT POPUP
+      ===================================================== */}
+
+      <CT3055Result
+        isOpen={showResult}
+        onClose={() => {
+          setShowResult(false);
+
+          setSelectedResult(null);
+        }}
         mid={selectedResult}
+        result={selectedResult}
         gameId={gameId}
       />
     </div>

@@ -5,7 +5,7 @@ import AAAMatchResult from "../Result/AAA";
 import CT3037CasinoIframe from "../CasinoIframe/CT3037";
 import FullMarketCard3037 from "../FullMarketCards/FullMarketCard3037";
 
-function CT3037({ gameId, data, socketDis }) {
+function CT3037({ gameId, data, socketDis, iframeUrl }) {
   const [selectedResult, setSelectedResult] = useState(null);
   const [showLucky7, setShowLucky7] = useState(false);
   const [selfSuspend, setSelfSuspend] = useState(false);
@@ -26,6 +26,7 @@ function CT3037({ gameId, data, socketDis }) {
           gameId={gameId}
           data={data}
           setSelfSuspend={(bool) => setSelfSuspend(bool)}
+          iframeUrl={iframeUrl}
         />
       </div>
 
@@ -46,24 +47,26 @@ function CT3037({ gameId, data, socketDis }) {
             Recent Result
           </p>
           <div className="flex gap-2 pl-2 grow">
-            {recentResults.map((item, index) => (
-              <button
-                key={index}
-                onClick={() => {
-                  setSelectedResult(item?.mid);
-                  setShowLucky7(true);
-                }}
-                className={`${
-                  item?.result == "1"
-                    ? "bg-[#72bbef]"
-                    : item?.result == "2"
-                    ? "bg-[#f9a9ba]"
-                    : "bg-yellow-300"
-                } w-8 h-6 rounded-l-[20px] my-[4px] rounded-r-[20px] text-black font-bold grid place-items-center max-[550px]:text-[0.8rem]`}
-              >
-                {item?.result == "Amar" ? "AM" : item?.result == "Akbar" ? "AK" : "AN"}
-              </button>
-            ))}
+            {recentResults.map((item, index) => {
+              const raw = String(item?.result ?? item?.winner ?? "").toUpperCase().trim();
+              const isAndar = raw === "1" || raw === "A" || raw.includes("ANDAR") || raw.endsWith("A");
+              const label = isAndar ? "A" : "B";
+
+              return (
+                <button
+                  key={index}
+                  onClick={() => {
+                    setSelectedResult(item?.mid);
+                    setShowLucky7(true);
+                  }}
+                  className={`${
+                    isAndar ? "bg-[#72bbef]" : "bg-[#f9a9ba]"
+                  } w-[28px] h-[28px] min-w-[28px] rounded-full text-[13px] text-black font-extrabold flex items-center justify-center shrink-0 active:scale-95 transition-transform shadow-sm cursor-pointer`}
+                >
+                  {label}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}

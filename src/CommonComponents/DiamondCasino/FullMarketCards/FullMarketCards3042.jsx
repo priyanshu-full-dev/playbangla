@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useEffect, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { handleOpenPlaceBet } from "../../../AsianExchangeSrc/redux/slices/placeBetSlice";
-import PlaceBet from "../../../AuraExchangeSrc/components/PlaceBet";
+import { handleOpenPlaceBet } from "../../../redux/slices/placeBetSlice";
+import PlaceBet from "../../AuraPlaceBet";
 
 /* Fonts */
 const FS_LINE_NUMBERS = "text-base";
@@ -11,36 +11,36 @@ const FS_TILE_LABEL_SM = "font-casino text-[34px] leading-tight tracking-tight";
 
 /* Nation map (for lookup only) */
 const NATION_MAP = {
-  "0": "0","1":"1","2":"2","3":"3","4":"4","5":"5","6":"6","7":"7","8":"8","9":"9",
-  "Line 1":"LINE1","Line 2":"LINE2","Odd":"ODD","Even":"EVEN",
-  "Single 0":"SINGLE_0","Single 1":"SINGLE_1","Single 2":"SINGLE_2","Single 3":"SINGLE_3","Single 4":"SINGLE_4",
-  "Single 5":"SINGLE_5","Single 6":"SINGLE_6","Single 7":"SINGLE_7","Single 8":"SINGLE_8","Single 9":"SINGLE_9",
-  "Pana 000":"PANA_000",
-  "DP 00":"DP_00",
-  "SP 0":"SP_0",
-  "Trio 000":"TRIO_000",
-  "Cycle A":"CYCLE_A",
-  "MotorSP A":"MOTORSP_A",
-  "56 Charts A":"CHART56_A",
-  "64 Charts A":"CHART64_A",
-  "ABR A":"ABR_A",
-  "Common SP A":"CSP_A",
-  "Common DP A":"CDP_A",
-  "Color DP Red":"CDP_RED",
-  "Color DP Black":"CDP_BLACK",
+  "0": "0", "1": "1", "2": "2", "3": "3", "4": "4", "5": "5", "6": "6", "7": "7", "8": "8", "9": "9",
+  "Line 1": "LINE1", "Line 2": "LINE2", "Odd": "ODD", "Even": "EVEN",
+  "Single 0": "SINGLE_0", "Single 1": "SINGLE_1", "Single 2": "SINGLE_2", "Single 3": "SINGLE_3", "Single 4": "SINGLE_4",
+  "Single 5": "SINGLE_5", "Single 6": "SINGLE_6", "Single 7": "SINGLE_7", "Single 8": "SINGLE_8", "Single 9": "SINGLE_9",
+  "Pana 000": "PANA_000",
+  "DP 00": "DP_00",
+  "SP 0": "SP_0",
+  "Trio 000": "TRIO_000",
+  "Cycle A": "CYCLE_A",
+  "MotorSP A": "MOTORSP_A",
+  "56 Charts A": "CHART56_A",
+  "64 Charts A": "CHART64_A",
+  "ABR A": "ABR_A",
+  "Common SP A": "CSP_A",
+  "Common DP A": "CDP_A",
+  "Color DP Red": "CDP_RED",
+  "Color DP Black": "CDP_BLACK",
 };
 
 /* UI pieces */
 const SectionHeader = ({ title }) => (
   <div className="text-white flex justify-between items-center h-[34px] px-3"
-       style={{ background: "linear-gradient(-180deg, #2E4B5E 0%, #243A48 82%)" }}>
+    style={{ background: "linear-gradient(-180deg, #2E4B5E 0%, #243A48 82%)" }}>
     <span className="text-sm font-bold uppercase">{title}</span>
   </div>
 );
 
 const MinMaxBar = ({ min, max }) => (
   <div className="bg-[#d1d5db] px-3 py-1.5 flex justify-end">
-    <span className="text-xs font-semibold text-gray-700">Min/Max {min} - {max}</span>
+    <span className="text-xs font-bold text-gray-700">Min/Max {min} - {max}</span>
   </div>
 );
 
@@ -74,7 +74,7 @@ const TileButton = ({ disabled, active, children, className, onClick }) => (
 );
 
 /* Helpers */
-const nz = (v, d=0) => Number.isFinite(Number(v)) ? Number(v) : d;
+const nz = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
 
 // Compact badges row like the other components: baseline P/L + combined preview
 const TileBadges = ({ baselineNet }) => {
@@ -83,8 +83,8 @@ const TileBadges = ({ baselineNet }) => {
   if (!profit && !loss) return null;
   return (
     <div className="absolute bottom-1 right-1 flex items-center gap-2">
-      {profit > 0 && <span className="text-[10px] font-semibold text-green-600">P {profit}</span>}
-      {loss > 0 && <span className="text-[10px] font-semibold text-red-600">L {loss}</span>}
+      {profit > 0 && <span className="text-[10px] font-bold text-green-600">P {profit}</span>}
+      {loss > 0 && <span className="text-[10px] font-bold text-red-600">L {loss}</span>}
     </div>
   );
 };
@@ -109,7 +109,7 @@ const TabPill = ({ label, active, onClick }) => (
     type="button"
     onClick={onClick}
     className={[
-      "h-10 px-4 rounded-sm font-semibold",
+      "h-10 px-4 rounded-sm font-bold",
       active ? "bg-[#223344] text-white" : "bg-[#d3d3d3] text-black",
       "border border-white shadow-sm whitespace-nowrap",
       "focus:outline-none focus:ring-2 focus:ring-blue-500",
@@ -144,7 +144,7 @@ const FullMarketCards3042 = ({ eventId, eventNames, isSuspended, data = [] }) =>
       map[key] = {
         ...item,
         back: { odds: nz(item.b1), value: nz(item.bs1) },
-        lay:  { odds: nz(item.l1), value: nz(item.ls1) },
+        lay: { odds: nz(item.l1), value: nz(item.ls1) },
         suspended: item.gstatus !== "ACTIVE",
         min: 50,
         max: 25000,
@@ -159,19 +159,19 @@ const FullMarketCards3042 = ({ eventId, eventNames, isSuspended, data = [] }) =>
 
   // Static visible definitions per tab
   const STATIC_LABELS = useMemo(() => ({
-    SINGLE: ["1","2","3","4","5","6","7","8","9","0"],
-    PANA:   ["1","2","3","4","5","6","7","8","9","0"],
-    SP:     ["1","2","3","4","5","6","7","8","9","0","SP ALL"],
-    DP:     ["1","2","3","4","5","6","7","8","9","0","DP ALL"],
-    TRIO:   ["ALL TRIO"],
-    CYCLE:  ["1","2","3","4","5","6","7","8","9","0"],
-    MOTORSP:["1","2","3","4","5","6","7","8","9","0"],
-    CHART56:["1","2","3","4","5","6","7","8","9","0","56 ALL"],
-    CHART64:["1","2","3","4","5","6","7","8","9","0","64 ALL"],
-    ABR:    ["A","AB","B","BR","R","AR","ABR","ABR CUT"],
-    COMMON_SP:["1","2","3","4","5","6","7","8","9","0"],
-    COMMON_DP:["1","2","3","4","5","6","7","8","9","0"],
-    COLOR_DP:["1","2","3","4","5","6","7","8","9","0","COLLOR DP ALL"],
+    SINGLE: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
+    PANA: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
+    SP: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "SP ALL"],
+    DP: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "DP ALL"],
+    TRIO: ["ALL TRIO"],
+    CYCLE: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
+    MOTORSP: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
+    CHART56: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "56 ALL"],
+    CHART64: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "64 ALL"],
+    ABR: ["A", "AB", "B", "BR", "R", "AR", "ABR", "ABR CUT"],
+    COMMON_SP: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
+    COMMON_DP: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
+    COLOR_DP: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "COLLOR DP ALL"],
   }), []);
 
   // Map a visible label to a dataMap key for odds/ids
@@ -222,18 +222,18 @@ const FullMarketCards3042 = ({ eventId, eventNames, isSuspended, data = [] }) =>
     };
 
     return {
-      SINGLE:   () => buildFromLabels("SINGLE", "Single"),
-      PANA:     () => buildFromLabels("PANA", "Pana"),
-      SP:       () => buildFromLabels("SP", "SP"),
-      DP:       () => buildFromLabels("DP", "DP"),
-      TRIO:     () => buildFromLabels("TRIO", "Trio"),
-      CYCLE:    () => buildFromLabels("CYCLE", "Cycle"),
-      MOTORSP:  () => buildFromLabels("MOTORSP", "Motor SP"),
-      CHART56:  () => buildFromLabels("CHART56", "56 Charts"),
-      CHART64:  () => buildFromLabels("CHART64", "64 Charts"),
-      ABR:      () => buildFromLabels("ABR", "ABR"),
-      COMMON_SP:() => buildFromLabels("COMMON_SP", "Common SP"),
-      COMMON_DP:() => buildFromLabels("COMMON_DP", "Common DP"),
+      SINGLE: () => buildFromLabels("SINGLE", "Single"),
+      PANA: () => buildFromLabels("PANA", "Pana"),
+      SP: () => buildFromLabels("SP", "SP"),
+      DP: () => buildFromLabels("DP", "DP"),
+      TRIO: () => buildFromLabels("TRIO", "Trio"),
+      CYCLE: () => buildFromLabels("CYCLE", "Cycle"),
+      MOTORSP: () => buildFromLabels("MOTORSP", "Motor SP"),
+      CHART56: () => buildFromLabels("CHART56", "56 Charts"),
+      CHART64: () => buildFromLabels("CHART64", "64 Charts"),
+      ABR: () => buildFromLabels("ABR", "ABR"),
+      COMMON_SP: () => buildFromLabels("COMMON_SP", "Common SP"),
+      COMMON_DP: () => buildFromLabels("COMMON_DP", "Common DP"),
       COLOR_DP: () => buildFromLabels("COLOR_DP", "Color DP"),
     };
   }, [STATIC_LABELS, dataMap, labelToDataKey, eventId]);
@@ -265,7 +265,7 @@ const FullMarketCards3042 = ({ eventId, eventNames, isSuspended, data = [] }) =>
     setDrawerProps(props);
     setActiveSection(market);
     setActiveKey(label);
-    try { dispatch(handleOpenPlaceBet(props)); } catch {}
+    try { dispatch(handleOpenPlaceBet(props)); } catch { }
   }, [dispatch, eventId, eventNames, setActiveBet]);
 
   // Close on suspend
@@ -297,11 +297,11 @@ const FullMarketCards3042 = ({ eventId, eventNames, isSuspended, data = [] }) =>
     const total =
       same.reduce((acc, fbr) => {
         return acc + (fbr.type === "Back" ? (isNeg ? Number(fbr.againstMargin) : Number(fbr.favourMargin))
-                          : (isNeg ? -Number(fbr.favourMargin) : -Number(fbr.againstMargin)));
+          : (isNeg ? -Number(fbr.favourMargin) : -Number(fbr.againstMargin)));
       }, 0) +
       other.reduce((acc, fbo) => {
         return acc + (fbo.type === "Back" ? (isNeg ? -Number(fbo.favourMargin) : -Number(fbo.againstMargin))
-                          : (isNeg ? Number(fbo.againstMargin) : Number(fbo.favourMargin)));
+          : (isNeg ? Number(fbo.againstMargin) : Number(fbo.favourMargin)));
       }, 0);
 
     const net = isNeg ? -Number(total) : Number(total);
@@ -377,7 +377,7 @@ const FullMarketCards3042 = ({ eventId, eventNames, isSuspended, data = [] }) =>
                         )
                       }
                     >
-                      <span className="leading-tight tracking-tight" style={{fontFamily:"casinoNumFont", fontSize:"40px"}}>
+                      <span className="leading-tight tracking-tight" style={{ fontFamily: "casinoNumFont", fontSize: "40px" }}>
                         {opt.label}
                       </span>
                     </TileButton>
@@ -387,7 +387,7 @@ const FullMarketCards3042 = ({ eventId, eventNames, isSuspended, data = [] }) =>
 
                     {/* Combined preview badge */}
                     {combined !== null && (
-                      <span className={`absolute top-1 right-1 text-[10px] font-semibold ${combined > 0 ? "text-green-600" : "text-red-600"}`}>
+                      <span className={`absolute top-1 right-1 text-[10px] font-bold ${combined > 0 ? "text-green-600" : "text-red-600"}`}>
                         {Math.abs(Number(combined))}
                       </span>
                     )}
@@ -401,16 +401,16 @@ const FullMarketCards3042 = ({ eventId, eventNames, isSuspended, data = [] }) =>
                           setActiveBet((prev) =>
                             prev
                               ? {
-                                  ...prev,
-                                  favourMargin: Number(favourMargin || 0),
-                                  againstMargin: Number(againstMargin || 0),
-                                }
+                                ...prev,
+                                favourMargin: Number(favourMargin || 0),
+                                againstMargin: Number(againstMargin || 0),
+                              }
                               : {
-                                  selectionId: drawerProps?.selectionId,
-                                  type: drawerProps?.betType || "Back",
-                                  favourMargin: Number(favourMargin || 0),
-                                  againstMargin: Number(againstMargin || 0),
-                                }
+                                selectionId: drawerProps?.selectionId,
+                                type: drawerProps?.betType || "Back",
+                                favourMargin: Number(favourMargin || 0),
+                                againstMargin: Number(againstMargin || 0),
+                              }
                           );
                         }}
                       />
@@ -456,7 +456,7 @@ const FullMarketCards3042 = ({ eventId, eventNames, isSuspended, data = [] }) =>
                           )
                         }
                       >
-                        <span className="leading-tight tracking-tight" style={{fontFamily:"casinoNumFont", fontSize:"40px"}}>
+                        <span className="leading-tight tracking-tight" style={{ fontFamily: "casinoNumFont", fontSize: "40px" }}>
                           {opt.label}
                         </span>
                       </TileButton>
@@ -466,7 +466,7 @@ const FullMarketCards3042 = ({ eventId, eventNames, isSuspended, data = [] }) =>
 
                       {/* Combined preview badge */}
                       {combined !== null && (
-                        <span className={`absolute top-1 right-1 text-[10px] font-semibold ${combined > 0 ? "text-green-600" : "text-red-600"}`}>
+                        <span className={`absolute top-1 right-1 text-[10px] font-bold ${combined > 0 ? "text-green-600" : "text-red-600"}`}>
                           {Math.abs(Number(combined))}
                         </span>
                       )}
@@ -485,16 +485,16 @@ const FullMarketCards3042 = ({ eventId, eventNames, isSuspended, data = [] }) =>
                         setActiveBet((prev) =>
                           prev
                             ? {
-                                ...prev,
-                                favourMargin: Number(favourMargin || 0),
-                                againstMargin: Number(againstMargin || 0),
-                              }
+                              ...prev,
+                              favourMargin: Number(favourMargin || 0),
+                              againstMargin: Number(againstMargin || 0),
+                            }
                             : {
-                                selectionId: drawerProps?.selectionId,
-                                type: drawerProps?.betType || "Back",
-                                favourMargin: Number(favourMargin || 0),
-                                againstMargin: Number(againstMargin || 0),
-                              }
+                              selectionId: drawerProps?.selectionId,
+                              type: drawerProps?.betType || "Back",
+                              favourMargin: Number(favourMargin || 0),
+                              againstMargin: Number(againstMargin || 0),
+                            }
                         );
                       }}
                     />
@@ -537,11 +537,11 @@ const FullMarketCards3042 = ({ eventId, eventNames, isSuspended, data = [] }) =>
 
   // Tab bar (single row; expand as needed)
   const TabBar = () => {
-    const row1 = ["SINGLE","PANA","SP","DP","TRIO","CYCLE","MOTORSP","CHART56","CHART64","ABR","COMMON_SP","COMMON_DP","COLOR_DP"];
+    const row1 = ["SINGLE", "PANA", "SP", "DP", "TRIO", "CYCLE", "MOTORSP", "CHART56", "CHART64", "ABR", "COMMON_SP", "COMMON_DP", "COLOR_DP"];
     const labelOf = (k) => ({
-      SINGLE:"Single", PANA:"Pana", SP:"SP", DP:"DP", TRIO:"Trio", CYCLE:"Cycle",
-      MOTORSP:"Motor SP", CHART56:"56 Charts", CHART64:"64 Charts", ABR:"ABR",
-      COMMON_SP:"Common SP", COMMON_DP:"Common DP", COLOR_DP:"Color DP",
+      SINGLE: "Single", PANA: "Pana", SP: "SP", DP: "DP", TRIO: "Trio", CYCLE: "Cycle",
+      MOTORSP: "Motor SP", CHART56: "56 Charts", CHART64: "64 Charts", ABR: "ABR",
+      COMMON_SP: "Common SP", COMMON_DP: "Common DP", COLOR_DP: "Color DP",
     }[k] || k);
 
     return (

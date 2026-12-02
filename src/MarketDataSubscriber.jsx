@@ -1,18 +1,14 @@
 import { useEffect } from "react";
-import { subscribeToMarketOddsData, unsubscribeFromMarketOdds } from "./socketClient";
+import { subscribeToAuraOddsData } from "./socketClient";
 
-
-const MarketDataSubscriber = ({ eventType, eventId, marketId, competitionId, sport }) => {
+const MarketDataSubscriber = ({ eventType, eventId }) => {
   useEffect(() => {
-    subscribeToMarketOddsData({
-      eventId: eventType,
-      competitionId,
-      matchId: eventId,
-      marketId,
-      sport,
+    if (!eventType || !eventId) return undefined;
+    return subscribeToAuraOddsData({
+      sportId: eventType,
+      exEventId: eventId,
     });
-    return () => unsubscribeFromMarketOdds(eventType, marketId);
-  }, [eventType, eventId, marketId, competitionId, sport]);
+  }, [eventType, eventId]);
 
   return null;
 };

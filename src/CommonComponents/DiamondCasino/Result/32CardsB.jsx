@@ -3,8 +3,8 @@ import React, { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { AnimatePresence, motion } from "framer-motion";
 import { FaTrophy } from "react-icons/fa";
-import { getDresult } from "../../../AsianExchangeSrc/api";
-import { selectSiteHeaderColor } from "../../../AsianExchangeSrc/utils/helper/commonSelectors";
+import { getDresult } from "../../../api";
+import { selectSiteHeaderColor } from "../../../utils/helper/commonSelectors";
 
 // Helper: Find winner's player number by result string ("Player 8" → 8)
 const winnerNum = (winnerStr) => {
@@ -55,8 +55,8 @@ const Cards32B = ({ isOpen, onClose, gameId: gmid, result }) => {
   const winnerIndex = players.findIndex(
     (p) => winner.replace(/\s+/g, "") === p.label.replace(/\s+/g, "")
   );
-  let winn=[];
-  winn[winnerIndex]=true;
+  let winn = [];
+  winn[winnerIndex] = true;
 
   // Define card color classes
   const cardColorClasses = ["ANY THREE CARD BLACK", "ANY THREE CARD RED", "TWO BLACK TWO RED"];
@@ -76,7 +76,7 @@ const Cards32B = ({ isOpen, onClose, gameId: gmid, result }) => {
   let cardColorWins = [];
   cardColorWins[cardColorIndex] = true;
 
-    const oddEvenWins = [
+  const oddEvenWins = [
     resData?.extras?.oddEvenByPlayer["Player 8"] === "ODD",
     resData?.extras?.oddEvenByPlayer["Player 8"] === "EVEN",
     resData?.extras?.oddEvenByPlayer["Player 9"] === "ODD",
@@ -89,15 +89,15 @@ const Cards32B = ({ isOpen, onClose, gameId: gmid, result }) => {
 
   const specialWin = ["8 & 9 TOTAL", "10 & 11 TOTAL"];
 
-// Get the index of the special winner based on resData.extras.specialWinner
-const specialWinnerIndex = specialWin.findIndex(
-  (win) => win === resData?.extras?.specialWinner
-);
-let specialWinWins = [];
-specialWinWins[specialWinnerIndex] = true;
+  // Get the index of the special winner based on resData.extras.specialWinner
+  const specialWinnerIndex = specialWin.findIndex(
+    (win) => win === resData?.extras?.specialWinner
+  );
+  let specialWinWins = [];
+  specialWinWins[specialWinnerIndex] = true;
 
-let luckyNumberWins = [];
-luckyNumberWins[resData?.extras?.luckyNumber - 1] = true;
+  let luckyNumberWins = [];
+  luckyNumberWins[resData?.extras?.luckyNumber - 1] = true;
 
   // 🧩 Add Lucky-style result breakdown (like Lucky7)
   const resultConfig = [
@@ -166,7 +166,7 @@ luckyNumberWins[resData?.extras?.luckyNumber - 1] = true;
             <div className="overflow-y-auto">
               {/* Round Id */}
               <div className="px-4 py-2 text-[12px] text-black border-b border-gray-200 text-end">
-                <span className="font-semibold">Round Id: {result?.mid}</span>
+                <span className="font-bold">Round Id: {result?.mid}</span>
               </div>
 
               {/* Players */}
@@ -178,7 +178,7 @@ luckyNumberWins[resData?.extras?.luckyNumber - 1] = true;
                       key={player.label}
                       className="flex items-center gap-3 mb-3 last:mb-0"
                     >
-                      <div className="font-semibold text-[12px] text-black whitespace-nowrap">
+                      <div className="font-bold text-[12px] text-black whitespace-nowrap">
                         {player.label} <span>-</span>
                       </div>
                       <div className="flex gap-1">
@@ -277,7 +277,7 @@ const ResultRow = ({ title, columns, wins }) => {
       `}</style>
 
       {title && (
-        <div className="font-semibold text-[black] text-[12px] text-center mb-1">
+        <div className="font-bold text-[black] text-[12px] text-center mb-1">
           {title}
         </div>
       )}

@@ -1,0 +1,152 @@
+.timer-overlay {
+    position: absolute;
+    right: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.timer-group {
+    width: 50px;
+    height: 50px;
+    position: relative;
+    margin-top: 5px;
+}
+
+.timer {
+    position: absolute;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    overflow: hidden;
+}
+
+.timer:after {
+    content: "";
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    width: 40px;
+    height: 40px;
+    background: #111;
+    border-radius: 50%;
+    z-index: 2;
+}
+
+.hand {
+    float: left;
+    width: 50%;
+    height: 100%;
+    overflow: hidden;
+    position: relative;
+}
+
+.hand:first-child {
+    transform: rotate(180deg);
+}
+
+.hand span {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 0;
+    height: 0;
+    border-radius: 50%;
+    border-style: solid;
+    border-width: 25px;
+    border-top-color: green;
+    border-right-color: green;
+    border-bottom-color: transparent;
+    border-left-color: transparent;
+    transform: rotate(225deg);
+
+
+}
+
+.hand:first-child span {
+    animation-name: spin1;
+}
+
+.hand:last-child span {
+    animation-name: spin2;
+}
+
+.spanColorRed {
+    border-top-color: red !important;
+    border-right-color: red !important;
+}
+
+.timer.minute {
+    background: rgba(0, 0, 0, 0.2);
+}
+
+.face {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 50px;
+    height: 50px;
+    z-index: 10;
+}
+
+.face p {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    margin: 0;
+    color: #fff;
+    font-size: 20px;
+    font-weight: 700;
+    transition: all 0.2s ease;
+}
+
+.textColor {
+    color: red !important;
+}
+
+.heart {
+    animation: beat 0.5s infinite alternate;
+}
+
+.singleDigit {
+    left: 50%;
+}
+
+@keyframes beat {
+    from {
+        transform: translate(-50%, -50%) scale(1);
+    }
+
+    to {
+        transform: translate(-50%, -50%) scale(1.35);
+    }
+}
+
+@keyframes spin1 {
+    0% {
+        transform: rotate(225deg);
+    }
+
+    50% {
+        transform: rotate(225deg);
+    }
+
+    100% {
+        transform: rotate(405deg);
+    }
+}
+
+@keyframes spin2 {
+    0% {
+        transform: rotate(225deg);
+    }
+
+    50% {
+        transform: rotate(405deg);
+    }
+
+    100% {
+        transform: rotate(405deg);
+    }
+}

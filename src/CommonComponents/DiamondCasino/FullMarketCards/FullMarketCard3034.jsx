@@ -1,8 +1,8 @@
 import React, { useState, useCallback, useEffect } from "react";
 import { IoInformationCircle } from "react-icons/io5";
 import { useDispatch, useSelector } from "react-redux";
-import PlaceBet from "../../../AuraExchangeSrc/components/PlaceBet";
-import { handleOpenPlaceBet } from "../../../AsianExchangeSrc/redux/slices/placeBetSlice";
+import PlaceBet from "../../AuraPlaceBet";
+import { handleOpenPlaceBet } from "../../../redux/slices/placeBetSlice";
 
 const FullMarketCards3034 = ({
   title,
@@ -20,18 +20,6 @@ const FullMarketCards3034 = ({
   const [activeBet, setActiveBet] = useState(null);
   const [selfSelectedOdds, setSelfSelectedOdds] = useState(0);
   const [tooltipIndex, setTooltipIndex] = useState(null);
-
-  // 🔍 Initial log
-  // useEffect(() => {
-  //   console.log("🟢 FullMarketCards3034 MOUNTED");
-  //   console.log("Props:", { title, eventId, min, max, isSuspended });
-  //   console.log("Options:", options);
-  // }, []);
-
-  // 🔍 Log Redux bets whenever they change
-  // useEffect(() => {
-  //   console.log("🎯 placedBets changed:", placedBets);
-  // }, [placedBets]);
 
   const toggleTooltip = (index) => {
     if (tooltipIndex === index) {
@@ -57,15 +45,15 @@ const FullMarketCards3034 = ({
         (pb) =>
           pb.marketId?.toString() === opt.marketId?.toString() &&
           // pb.matchId?.toString() === opt?.marketId?.toString() &&
-          (pb.roundId?.toString() === opt.mid?.toString()) 
+          pb.roundId?.toString() === opt.mid?.toString(),
       );
 
       const fbOfThisRunner = filteredBets.filter(
-        (fb) => fb.selectionId.toString() === opt.selectionId.toString()
+        (fb) => fb.selectionId.toString() === opt.selectionId.toString(),
       );
 
       const fbOfOtherRunners = filteredBets.filter(
-        (fb) => fb.selectionId.toString() !== opt.selectionId.toString()
+        (fb) => fb.selectionId.toString() !== opt.selectionId.toString(),
       );
 
       const negativeMarkets = ["FLUSH", "STRAIGHT", "TRIO", "STRAIGHT FLUSH"];
@@ -78,8 +66,8 @@ const FullMarketCards3034 = ({
               ? Number(fbr.againstMargin)
               : -Number(fbr.favourMargin)
             : fbr.type === "Back"
-            ? Number(fbr.favourMargin)
-            : -Number(fbr.againstMargin);
+              ? Number(fbr.favourMargin)
+              : -Number(fbr.againstMargin);
           return acc + val;
         }, 0) +
         fbOfOtherRunners.reduce((acc, fbor) => {
@@ -88,8 +76,8 @@ const FullMarketCards3034 = ({
               ? -Number(fbor.favourMargin)
               : Number(fbor.againstMargin)
             : fbor.type === "Back"
-            ? -Number(fbor.againstMargin)
-            : Number(fbor.favourMargin);
+              ? -Number(fbor.againstMargin)
+              : Number(fbor.favourMargin);
           return acc + val;
         }, 0);
 
@@ -100,7 +88,7 @@ const FullMarketCards3034 = ({
       console.groupEnd();
       return final;
     },
-    [placedBets, eventId]
+    [placedBets, eventId],
   );
 
   // Handle click on a cell
@@ -131,18 +119,17 @@ const FullMarketCards3034 = ({
       market: opt.market,
       markettype: "Casino",
       selectionId: opt.selectionId,
-      betBoxBgColor: "red",
+      betBoxBgColor: "#72bbef",
       betType: "Back",
       eventId,
       runners,
     };
 
-
     dispatch(handleOpenPlaceBet(dispatchData));
   };
 
   const activeOption = options.find(
-    (opt) => activeIndex === `${opt.marketId}-${opt.label}`
+    (opt) => activeIndex === `${opt.marketId}-${opt.label}`,
   );
 
   useEffect(() => {
@@ -160,17 +147,17 @@ const FullMarketCards3034 = ({
           betType: "",
           eventId: "",
           runners: [],
-        })
+        }),
       );
     }
   }, [isSuspended, dispatch]);
 
   return (
-    <div className="w-full relative bg-white border border-gray-300 rounded-md overflow-hidden">
+    <div className="w-full mb-1 border-b border-[#bcbbbb] relative bg-white rounded-sm overflow-hidden">
       {/* Header */}
       {title && (
         <div
-          className="text-white flex rounded-t-md justify-between items-center px-1 py-0.5 text-[12px] font-semibold"
+          className="text-white flex rounded-t-md justify-between items-center px-1 py-0.5 text-[12px] font-bold"
           style={{
             background: "linear-gradient(-180deg, #2E4B5E 0%, #243A48 82%)",
           }}
@@ -196,12 +183,12 @@ const FullMarketCards3034 = ({
 
       <div className="relative">
         {/* Table Layout */}
-        <div className="divide-y divide-gray-200">
+        <div className="divide-y divide-[#7e97a7]">
           {options.map((opt, index) => {
             const uniqueKey = `${opt.marketId}-${opt.label}`;
             const isActive = activeIndex === uniqueKey;
             const placedBetCalculation = calculateBetValues(opt);
-            
+
             let newCalc;
             if (activeBet) {
               if (
@@ -229,7 +216,7 @@ const FullMarketCards3034 = ({
 
             return (
               <React.Fragment key={uniqueKey}>
-                <div className="flex items-center bg-gray-50 hover:bg-gray-100 transition-colors">
+                <div className="flex  items-center bg-gray-50 hover:bg-gray-100 transition-colors">
                   <div className="flex-1 px-2 text-gray-600 text-[11px] font-medium flex items-center">
                     {opt.image ? (
                       <img
@@ -239,15 +226,14 @@ const FullMarketCards3034 = ({
                       />
                     ) : (
                       <>
-                        <span className="mr-1  font-bold">{opt.label}</span>
+                        <span className="mr-1 text-[12px] font-bold">{opt.label}</span>
                         {opt.icons && (
                           <div className="flex items-center gap-1">
                             {opt.icons.map((icon, i) => (
                               <span
                                 key={i}
-                                className={`text-[${
-                                  opt.color || "black"
-                                }] text-[16px]`}
+                                className={`text-[${opt.color || "black"
+                                  }] text-[11px]`}
                               >
                                 {icon}
                               </span>
@@ -259,11 +245,10 @@ const FullMarketCards3034 = ({
                     {Math.abs(Number(placedBetCalculation)) !== 0 && (
                       <div className="text-center mt-1">
                         <div
-                          className={`text-[10px] font-semibold ${
-                            placedBetCalculation > 0
+                          className={`text-[10px] font-bold ${placedBetCalculation > 0
                               ? "text-green-600"
                               : "text-red-600"
-                          }`}
+                            }`}
                         >
                           {placedBetCalculation > 0 ? "P" : "L"}
                           {Math.abs(Number(placedBetCalculation))}
@@ -271,19 +256,21 @@ const FullMarketCards3034 = ({
                       </div>
                     )}
                     {activeBet && newCalc != 0 && (
-                    <p
-                      className={`flex items-center text-[11px] font-semibold ml-1 ${
-                        Number(newCalc || 0) + Number(placedBetCalculation) > 0
-                          ? "text-green-600"
-                          : "text-red-500"
-                      }`}
-                    >
-                      <span className="pr-1 text-[black]">
-                        {newCalc > 0 ? "P" : "L"}
-                      </span>
-                      {Math.abs(Number(newCalc) + Number(placedBetCalculation))}
-                    </p>
-                  )}
+                      <p
+                        className={`flex items-center text-[11px] font-bold ml-1 ${Number(newCalc || 0) + Number(placedBetCalculation) >
+                            0
+                            ? "text-green-600"
+                            : "text-red-500"
+                          }`}
+                      >
+                        <span className="pr-1 text-[black]">
+                          {newCalc > 0 ? "P" : "L"}
+                        </span>
+                        {Math.abs(
+                          Number(newCalc) + Number(placedBetCalculation),
+                        )}
+                      </p>
+                    )}
                   </div>
 
                   <div>
@@ -291,7 +278,7 @@ const FullMarketCards3034 = ({
                       className={`cursor-pointer px-6 py-1 text-center min-w-[120px] transition-all bg-[#77bbef] text-white`}
                       onClick={() => handleMarketCellClick(opt, index)}
                     >
-                      <div className="text-[13px] font-bold text-black">
+                      <div className="text-[12px] font-bold text-black">
                         {opt.odds || "-"}
                       </div>
                       <div className="text-[11px] text-black">
@@ -314,7 +301,7 @@ const FullMarketCards3034 = ({
                         selectionId={activeOption.selectionId}
                         selection={activeOption.label}
                         selectedOdds={activeOption.odds}
-                        betBoxBgColor="red"
+                        betBoxBgColor="#72bbef"
                         betType="Back"
                         setActiveBet={setActiveBet}
                         setActiveIndex={setActiveIndex}

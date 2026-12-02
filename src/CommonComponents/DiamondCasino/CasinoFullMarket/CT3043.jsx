@@ -3,7 +3,7 @@ import CT3043CasinoIframe from "../CasinoIframe/CT3043";
 import FullMarketCards3043 from "../FullMarketCards/FullMarketCards3043";
 import CTResult3043 from "../Result/CTResult3043";
 
-function CT3043({ gameId, data, socketDis }) {
+function CT3043({ gameId, data, socketDis, iframeUrl }) {
   const [selectedResult, setSelectedResult] = useState(null);
   const [showTeen20, setShowTeen20] = useState(false);
   const [roundId, setRoundId] = useState(null);
@@ -154,6 +154,7 @@ function CT3043({ gameId, data, socketDis }) {
         gameId={gameId}
         data={data}
         setSelfSuspend={setSelfSuspend}
+        iframeUrl={iframeUrl}
       />
 
       <div className="p-2">

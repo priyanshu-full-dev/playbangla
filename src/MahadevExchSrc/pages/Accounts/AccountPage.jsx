@@ -2,6 +2,10 @@ import { IoChevronBack, IoNotifications } from "react-icons/io5";
 import { FaCircleUser } from "react-icons/fa6";
 import { resetApp } from "../../../redux/appReset";
 import { resetBetSettings } from "../../../redux/slices/betSettingsSlice";
+import { logout, revertUser } from "../../../redux/slices/userSlice";
+import { revertAccount } from "../../../redux/slices/accountSlice";
+import { persistor } from "../../../redux/store";
+import { setUserOffline } from "../../../socketClient";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { t } from "../../utils/language";
@@ -61,8 +65,34 @@ const balanceList = [
   const handleLogout = (e) => {
     e.preventDefault();
 
+    try {
+      const uid = userData?._id || userData?.userId || userData?.id;
+      if (uid && uid !== "Demo") {
+        setUserOffline(uid);
+      }
+    } catch {
+      // ignore
+    }
+
+    dispatch(logout());
+    dispatch(revertUser());
+    dispatch(revertAccount());
     dispatch(resetApp());
     dispatch(resetBetSettings());
+
+    try {
+      localStorage.removeItem("isLoggedIn");
+      localStorage.removeItem("token");
+      localStorage.removeItem("userId");
+      localStorage.removeItem("userData");
+      localStorage.removeItem("userdata");
+      localStorage.removeItem("loginExpiryAt");
+      localStorage.removeItem("loggedInType");
+      sessionStorage.clear();
+      persistor?.purge?.();
+    } catch {
+      // ignore
+    }
 
     navigate("/");
 

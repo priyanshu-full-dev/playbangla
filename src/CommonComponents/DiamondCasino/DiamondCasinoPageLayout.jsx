@@ -1,6 +1,6 @@
 import { Outlet } from 'react-router-dom'
-import Header from "../../AuraExchangeSrc/components/Header"
-import MobileBottomNavbar from '../../AuraExchangeSrc/components/Header/MobileBottomNavbar'
+import Header from "../CasinoHeader"
+import MobileBottomNavbar from '../CasinoBottomNav'
 
 function DiamondCasinoPageLayout() {
 

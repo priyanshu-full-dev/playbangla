@@ -12,20 +12,21 @@ import BookMakerOdds from "./BookmakerOdds";
 import FancyOdds from "./FancyOdds";
 
 import {
-  subscribeToFancyOddsData,
-  subscribeToMarketOddsData,
-  subscribeToBookmakerData,
+  subscribeToAuraOddsData,
+  subscribeToAuraStateData,
 } from "../../../../socketClient";
+import { fetchMatchLockDetails } from "../../../../utils/helper/fetchMatcOdds";
 
 import "../../FullMarket/aura-suspended.css";
 import { handleCancelPlaceBet } from "../../../../redux/slices/placeBetSlice";
-import MarketDataSubscriber from "../../../../MarketDataSubscriber";
 import AnnouncementBar from "../../../components/Sports/AnnouncementBar";
 
 const sportsMapping = {
   4: "Cricket",
   1: "Soccer",
   2: "Tennis",
+  7522: "Basketball",
+  1002: "Basketball",
 };
 
 function CTSfullMarket() {
@@ -54,54 +55,53 @@ function CTSfullMarket() {
   const sport = useMemo(() => sportsMapping[sportId] || "", [sportId]);
   const timeoutRefs = useRef(new Map());
 
-  // FANCY subscription
+  const bookmakerList = useSelector(
+    (state) => state?.bookmakerOdds?.bookMakerData?.[eventId]?.data,
+  );
+  const fancyList = useSelector(
+    (state) => state?.fancyOdds?.fancyData?.[eventId]?.data,
+  );
+  const auraOddsSnapshot = useSelector(
+    (state) => state?.auraMatches?.oddsCache?.[String(eventId)],
+  );
+
+  const hasBookmaker =
+    bm === "true" ||
+    (Array.isArray(bookmakerList) && bookmakerList.length > 0) ||
+    (Array.isArray(auraOddsSnapshot?.bookmakers) &&
+      auraOddsSnapshot.bookmakers.length > 0);
+  const hasFancy =
+    f === "true" ||
+    (Array.isArray(fancyList) && fancyList.length > 0) ||
+    (Array.isArray(auraOddsSnapshot?.fancy) &&
+      auraOddsSnapshot.fancy.length > 0);
+  const hasSportsbook =
+    s === "true" ||
+    (Array.isArray(auraOddsSnapshot?.sportsbook) &&
+      auraOddsSnapshot.sportsbook.length > 0);
+
+  // AURA UNIVERSE ODDS (SINGLE STREAM: Match Odds + Bookmaker + Fancy + Sportsbook)
   useEffect(() => {
-    if (f === "true" && sportId && eventId && competitionId) {
-      const unsubscribe = subscribeToFancyOddsData({
-        eventId,
-        eventType: sportId,
-        competitionId,
-        sport,
-      });
-      return unsubscribe;
-    }
-  }, [sportId, competitionId, eventId, f, sport]);
+    if (!eventId || !sportId) return undefined;
 
-  // BOOKMAKER subscription
-  useEffect(() => {
-    if (bm === "true" && sportId && eventId && competitionId) {
-      const unsubscribe = subscribeToBookmakerData({
-        eventId,
-        eventType: sportId,
-        competitionId,
-        sport,
-      });
-      return unsubscribe;
-    }
-  }, [sportId, competitionId, eventId, bm, sport]);
-
-  // MARKET ODDS subscription
-  useEffect(() => {
-    if (!eventId || !sport) return;
-
-    const subscriptionData = {
-      eventId: eventId,
-      eventType: sportId,
-      competitionId,
-      matchId: eventId,
-      marketId: joinedMarketIds,
-      sport,
-    };
-
-    const unsubscribe = subscribeToMarketOddsData(subscriptionData);
+    fetchMatchLockDetails(eventId);
+    const unsubOdds = subscribeToAuraOddsData({
+      sportId,
+      exEventId: eventId,
+    });
+    const unsubState = subscribeToAuraStateData({
+      sportId,
+      exEventId: eventId,
+    });
 
     return () => {
-      unsubscribe();
+      unsubOdds?.();
+      unsubState?.();
       dispatch(handleCancelPlaceBet());
       timeoutRefs.current?.forEach(clearTimeout);
       timeoutRefs.current.clear();
     };
-  }, [eventId, sportId, competitionId, joinedMarketIds, sport, dispatch]);
+  }, [eventId, sportId, dispatch]);
 
   return (
     <div className="w-full bg-[#D9D9D9] flex flex-col pb-[100px]">
@@ -113,14 +113,6 @@ function CTSfullMarket() {
         openDate={openDate}
       />
 
-      <MarketDataSubscriber
-        eventType={sportId}
-        eventId={eventId}
-        marketId={joinedMarketIds}
-        competitionId={competitionId}
-        sport={sport}
-      />
-
       <div className="w-full flex flex-col">
         {(lowerActiveCategory === "match odds" ||
           lowerActiveCategory === "all" ||
@@ -130,12 +122,17 @@ function CTSfullMarket() {
           <MarketOdds activeMarketCategory={lowerActiveCategory} />
         )}
 
-        {bm === "true" &&
+        {hasBookmaker &&
           (lowerActiveCategory === "bookmaker" ||
             lowerActiveCategory === "all" ||
             lowerActiveCategory === "popular") && <BookMakerOdds />}
 
-        {(f === "true" || s === "true") && <FancyOdds f={f} s={s} />}
+        {(hasFancy || hasSportsbook) && (
+          <FancyOdds
+            f={hasFancy ? "true" : f}
+            s={hasSportsbook ? "true" : s}
+          />
+        )}
       </div>
     </div>
   );

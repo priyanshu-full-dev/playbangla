@@ -5,7 +5,7 @@ import CT3033CasinoIframe from "../CasinoIframe/CT3033";
 import FullMarketCards4 from "../FullMarketCards/FullMarketCards4";
 import DTL2020 from "../Result/DTL2020";
 
-function CT3033({ gameId, data, socketDis }) {
+function CT3033({ gameId, data, socketDis, iframeUrl }) {
     const [selectedResult, setSelectedResult] = useState(null);
     const [showTeen20, setShowTeen20] = useState(false);
     const [roundId, setRoundId] = useState(null);
@@ -133,7 +133,7 @@ function CT3033({ gameId, data, socketDis }) {
 
     return (
         <div className="w-full min-h-screen bg-[#2e3438]">
-            <CT3033CasinoIframe gameId={gameId} data={data} setSelfSuspend={setSelfSuspend} />
+            <CT3033CasinoIframe gameId={gameId} data={data} setSelfSuspend={setSelfSuspend} iframeUrl={iframeUrl} />
 
             <FullMarketCards4
                 title={activeTab.toUpperCase()}

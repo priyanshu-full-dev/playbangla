@@ -4,12 +4,12 @@ import Footer from "../footer/Footer";
 import BottomNav from "../BottomNav";
 import { useEffect } from "react";
 import {
+  subscribeToAuraEventsData,
   subscribeToGreyhoundMatchesData,
   subscribeToHorseMatchesData,
   subscribeToJoinMyBets,
   subscribeToJoinProfileRoom,
   subscribeToKabaddiMatchesData,
-  subscribeToMatchData,
 } from "../../../socketClient";
 import { getUserId } from "../../../utils/helper/commonSelectors";
 import { useSelector } from "react-redux";
@@ -29,6 +29,7 @@ const AppLayout = () => {
 
   const hideFooterRoutes = [
     "/casino-games",
+    "/casino/",
     "/sports",
     "/full-market",
     "/balance-overview",
@@ -49,30 +50,23 @@ const AppLayout = () => {
   );
 
   useEffect(() => {
-    subscribeToMatchData({
-      eventId: 4,
-      competitionId: null,
-      matchId: null,
-      marketId: null,
-      sport: "cricket",
-    });
-    subscribeToMatchData({
-      eventId: 1,
-      competitionId: null,
-      matchId: null,
-      marketId: null,
-      sport: "soccer",
-    });
-    subscribeToMatchData({
-      eventId: 2,
-      competitionId: null,
-      matchId: null,
-      marketId: null,
-      sport: "tennis",
-    });
-    subscribeToKabaddiMatchesData();
-    subscribeToGreyhoundMatchesData();
-    subscribeToHorseMatchesData();
+    const unsubs = [
+      subscribeToAuraEventsData({ sportId: 4 }),
+      subscribeToAuraEventsData({ sportId: 1 }),
+      subscribeToAuraEventsData({ sportId: 2 }),
+      subscribeToAuraEventsData({ sportId: 7 }),
+      subscribeToAuraEventsData({ sportId: 4339 }),
+      subscribeToAuraEventsData({ sportId: 8 }),
+      subscribeToKabaddiMatchesData(),
+      subscribeToGreyhoundMatchesData(),
+      subscribeToHorseMatchesData(),
+    ];
+
+    return () => {
+      unsubs.forEach((unsub) => {
+        if (typeof unsub === "function") unsub();
+      });
+    };
   }, []);
 
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
+import UniversalCasinoIframe from "../UniversalCasinoIframe";
 
 const CountdownCircle = ({ timeLeft, initialTime }) => {
   const percentage = (timeLeft / initialTime) * 100;
@@ -38,7 +39,7 @@ const CasinoCard = ({ value }) => {
 };
 
 
-const CT3035CasinoIframe = ({ gameId, data, setSelfSuspend }) => {
+const CT3035CasinoIframe = ({ gameId, data, setSelfSuspend, iframeUrl }) => {
   const domainDetails = useSelector((state) => state.domainConfig);
 
 
@@ -94,13 +95,17 @@ const CT3035CasinoIframe = ({ gameId, data, setSelfSuspend }) => {
             <img src="/casino/universe.gif" alt="universe" className="h-[220px] w-[220px] object-contain"/>
           </div>
         )} */}
-        <iframe
-          src={`https://casino.diamondcricketid.com/swiftdizire/?id=${gameId}&muted`}
-          className="absolute top-0 left-0 w-full h-full border-0"
-          allow="autoplay; fullscreen"
+        <UniversalCasinoIframe
+          gameId={gameId || "3035"}
+          iframeUrl={iframeUrl}
           onLoad={() => setLoaded(true)}
-          // sandbox="allow-same-origin allow-scripts allow-popups allow-forms allow-autoplay"
         />
+        {data?.badgeresult && (
+          <div className="absolute h-[100%] w-[100%] top-0">
+            <div className="absolute left-0 bottom-1/2 w-full p-[5px] box-content flex justify-center z-20"><div className="px-[6px] py-[6px] min-h-[20px] text-[14px] leading-[21px] font-normal text-black uppercase
+          bg-[linear-gradient(-180deg,#fd8f3b_0%,#fd3523_100%)] rounded-[16px_2px]">{data?.badgeresult} WIN</div></div>
+          </div>
+        )}
       </div>
 
       {/* Overlay */}

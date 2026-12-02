@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { IoLockClosed } from "react-icons/io5";
-import { handleOpenPlaceBet } from "../../../AsianExchangeSrc/redux/slices/placeBetSlice";
-import PlaceBet from "../../../AuraExchangeSrc/components/PlaceBet";
+import { handleOpenPlaceBet } from "../../../redux/slices/placeBetSlice";
+import PlaceBet from "../../AuraPlaceBet";
 
 // Tabs
 const TABS = [
@@ -18,7 +18,7 @@ const pageBg = "#2e3438";
 const cardBorder = "border border-[#a48f2c]";
 
 // Negative market set (match original component behavior)
-const NEG_MARKETS = ["DRAGON-CARDS", "TIGER-CARDS", "LION-CARDS", "DRAGON-COLOR", "TIGER-COLOR", "LION-COLOR","DRAGON-ODD-EVEN", "TIGER-ODD-EVEN", "LION-ODD-EVEN","WINNER"];
+const NEG_MARKETS = ["DRAGON-CARDS", "TIGER-CARDS", "LION-CARDS", "DRAGON-COLOR", "TIGER-COLOR", "LION-COLOR", "DRAGON-ODD-EVEN", "TIGER-ODD-EVEN", "LION-ODD-EVEN", "WINNER"];
 
 // Cards
 const CARD_IMG_MAP = {
@@ -51,12 +51,12 @@ const PLBadges = ({ profit, loss }) => {
   return (
     <div className="flex items-center gap-1">
       {showP && (
-        <div className="text-[10px] font-semibold text-green-600">
+        <div className="text-[10px] font-bold text-green-600">
           P {p}
         </div>
       )}
       {showL && (
-        <div className="text-[10px] font-semibold text-red-600">
+        <div className="text-[10px] font-bold text-red-600">
           L {l}
         </div>
       )}
@@ -84,7 +84,7 @@ const BetRow = ({
         <div className="flex items-center gap-2">
           <PLBadges profit={plProfit} loss={plLoss} />
           {combinedPL !== null && (
-            <div className={`text-[10px] font-semibold ${Number(combinedPL) > 0 ? "text-green-600" : "text-red-600"}`}>
+            <div className={`text-[10px] font-bold ${Number(combinedPL) > 0 ? "text-green-600" : "text-red-600"}`}>
               {Math.abs(Number(combinedPL))}
             </div>
           )}
@@ -96,14 +96,13 @@ const BetRow = ({
         onClick={locked ? undefined : onClickRight}
         disabled={locked}
         className={`relative flex items-center justify-center border border-[#66a9e7] rounded-r-[3px] bg-transparent transition
-          ${
-            locked
-              ? "cursor-not-allowed opacity-80"
-              : "hover:bg-[#66a9e7]/10 cursor-pointer"
+          ${locked
+            ? "cursor-not-allowed opacity-80"
+            : "hover:bg-[#66a9e7]/10 cursor-pointer"
           }`}
         style={{ height: 54 }}
       >
-        <span className="text-[16px] font-semibold text-[#dfe7ec]">
+        <span className="text-[16px] font-bold text-[#dfe7ec]">
           {amount || "—"}
         </span>
         {locked && (
@@ -125,11 +124,11 @@ const BetRow = ({
                 prev
                   ? { ...prev, favourMargin: Number(favourMargin || 0), againstMargin: Number(againstMargin || 0) }
                   : {
-                      selectionId: payload.selectionId,
-                      type: payload.betType || "Back",
-                      favourMargin: Number(favourMargin || 0),
-                      againstMargin: Number(againstMargin || 0),
-                    }
+                    selectionId: payload.selectionId,
+                    type: payload.betType || "Back",
+                    favourMargin: Number(favourMargin || 0),
+                    againstMargin: Number(againstMargin || 0),
+                  }
               );
           }}
         />
@@ -257,17 +256,18 @@ const FullMarketCards4 = ({
   const calculatePLDetail = useCallback(
     (opt) => {
       const filteredBets = placedBets.filter(
-        
-        (pb) =>{
-          return(pb.marketId === opt.marketId &&
-          pb.matchId?.toString() === opt.eventId?.toString() &&
-          pb.roundId?.toString() === opt.mid?.toString())}
+
+        (pb) => {
+          return (pb.marketId === opt.marketId &&
+            pb.matchId?.toString() === opt.eventId?.toString() &&
+            pb.roundId?.toString() === opt.mid?.toString())
+        }
       );
 
       const fbOfThisRunner = filteredBets.filter(
         (fb) => fb.selectionId.toString() === opt.selectionId.toString()
       );
-      
+
 
       const fbOfOtherRunners = filteredBets.filter(
         (fb) => fb.selectionId.toString() !== opt.selectionId.toString()
@@ -359,7 +359,7 @@ const FullMarketCards4 = ({
     });
 
     setInlinePayload(payload);
-    dispatch(handleOpenPlaceBet({ ...payload, betBoxBgColor: "red" }));
+    dispatch(handleOpenPlaceBet({ ...payload, betBoxBgColor: "#72bbef" }));
   };
 
   // Open bet for cards
@@ -395,7 +395,7 @@ const FullMarketCards4 = ({
     });
 
     setCardPayload(payload);
-    dispatch(handleOpenPlaceBet({ ...payload, betBoxBgColor: "red" }));
+    dispatch(handleOpenPlaceBet({ ...payload, betBoxBgColor: "#72bbef" }));
   };
 
   const handleTab = (key) => {
@@ -449,9 +449,8 @@ const FullMarketCards4 = ({
             <button
               key={t.key}
               onClick={() => handleTab(t.key)}
-              className={`flex-1 py-3 text-[16px] font-medium ${
-                activeTab === t.key ? "text-white" : "text-[#c8d2d8]"
-              }`}
+              className={`flex-1 py-3 text-[16px] font-medium ${activeTab === t.key ? "text-white" : "text-[#c8d2d8]"
+                }`}
             >
               {t.label}
             </button>
@@ -466,8 +465,8 @@ const FullMarketCards4 = ({
                 activeTab === "dragon"
                   ? "0%"
                   : activeTab === "tiger"
-                  ? "33.3333%"
-                  : "66.6666%",
+                    ? "33.3333%"
+                    : "66.6666%",
             }}
           />
         </div>
@@ -504,7 +503,7 @@ const FullMarketCards4 = ({
                     <span className="text-[22px]">♠️</span>
                   </div>
                 ) : (
-                  <span className="text-[14px] font-semibold text-[#b9c3c9]">
+                  <span className="text-[14px] font-bold text-[#b9c3c9]">
                     {key.charAt(0).toUpperCase() + key.slice(1)}
                   </span>
                 )
@@ -529,7 +528,7 @@ const FullMarketCards4 = ({
       <div className={sectionDivider} />
       <div className={`${boardBg}`}>
         <div className="w-full flex justify-center py-2">
-          <span className="text-[18px] font-semibold text-[#cdd6dc]">Cards</span>
+          <span className="text-[18px] font-bold text-[#cdd6dc]">Cards</span>
         </div>
 
         <div className="flex flex-wrap gap-3 justify-center items-center px-3 pb-4">
@@ -545,9 +544,8 @@ const FullMarketCards4 = ({
             return (
               <div
                 key={`tabcard-${c.selectionId}-${i}`}
-                className={`w-[56px] h-[80px] ${cardBorder} bg-[#0f151a] relative overflow-hidden rounded-[2px] ${
-                  !locked ? "cursor-pointer" : ""
-                }`}
+                className={`w-[56px] h-[80px] ${cardBorder} bg-[#0f151a] relative overflow-hidden rounded-[2px] ${!locked ? "cursor-pointer" : ""
+                  }`}
                 onClick={() => !locked && openCardBet(c)}
               >
                 <img
@@ -561,12 +559,12 @@ const FullMarketCards4 = ({
                 {(profitSum > 0 || lossSum > 0) && (
                   <div className="absolute bottom-1 right-1 flex flex-col items-end gap-[2px] bg-black/0">
                     {profitSum > 0 && (
-                      <div className="px-1 py-[1px] rounded text-[10px] font-semibold text-green-500 bg-black/40">
+                      <div className="px-1 py-[1px] rounded text-[10px] font-bold text-green-500 bg-black/40">
                         P {profitSum}
                       </div>
                     )}
                     {lossSum > 0 && (
-                      <div className="px-1 py-[1px] rounded text-[10px] font-semibold text-red-500 bg-black/40">
+                      <div className="px-1 py-[1px] rounded text-[10px] font-bold text-red-500 bg-black/40">
                         L {lossSum}
                       </div>
                     )}
@@ -576,9 +574,8 @@ const FullMarketCards4 = ({
                 {/* Combined preview badge */}
                 {combined !== null && (
                   <div
-                    className={`absolute top-1 right-1 px-1 py-[1px] rounded text-[10px] font-semibold ${
-                      Number(combined) > 0 ? "text-green-500" : "text-red-500"
-                    } bg-black/40`}
+                    className={`absolute top-1 right-1 px-1 py-[1px] rounded text-[10px] font-bold ${Number(combined) > 0 ? "text-green-500" : "text-red-500"
+                      } bg-black/40`}
                   >
                     {Math.abs(Number(combined))}
                   </div>
@@ -605,11 +602,11 @@ const FullMarketCards4 = ({
                     prev
                       ? { ...prev, favourMargin: Number(favourMargin || 0), againstMargin: Number(againstMargin || 0) }
                       : {
-                          selectionId: cardPayload.selectionId,
-                          type: cardPayload.betType || "Back",
-                          favourMargin: Number(favourMargin || 0),
-                          againstMargin: Number(againstMargin || 0),
-                        }
+                        selectionId: cardPayload.selectionId,
+                        type: cardPayload.betType || "Back",
+                        favourMargin: Number(favourMargin || 0),
+                        againstMargin: Number(againstMargin || 0),
+                      }
                   );
               }}
             />

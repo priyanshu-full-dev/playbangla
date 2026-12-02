@@ -1,210 +1,156 @@
-import { useEffect, useRef, useState } from "react";
-import { useSelector } from "react-redux";
-import WinPopup from "../../Popup/WinPopup";
+import { useEffect, useRef, useState, useCallback } from "react";
+import TimerOverlay from "./TimerOverlay";
+import UniversalCasinoIframe from "../UniversalCasinoIframe";
 
-const CountdownCircle = ({ timeLeft, initialTime }) => {
-  const percentage = (timeLeft / initialTime) * 100;
-  const angle = 360 * (percentage / 100);
+const CasinoCard = ({ value, id, onLoaded }) => {
+  if (!value) return null;
 
-  const color = timeLeft > 10 ? "#22c55e" : "#ef4444";
+  const isPlaceholder = value === "1" || value === "0";
+  const imgSrc = isPlaceholder ? "/card/0.png" : `/card/${value}.png`;
 
-
+  const handleLoad = useCallback(() => {
+    if (!isPlaceholder) {
+      onLoaded(id);
+    }
+  }, [id, isPlaceholder, onLoaded]);
 
   return (
-    <div className="relative w-12 h-12 m-2">
-      <div className="absolute inset-0 rounded-full border-[6px] border-gray-700" />
-      <div
-        className="absolute inset-0 rounded-full"
-        style={{
-          background: `conic-gradient(${color} ${angle}deg, transparent 0deg)`,
-          WebkitMask:
-            "radial-gradient(circle 70% at center, transparent 71%, black 72%)",
-          mask: "radial-gradient(circle 70% at center, transparent 71%, black 72%)",
-        }}
-      />
-      <div className="absolute inset-[6px] rounded-full bg-black flex items-center justify-center">
-        <span className="text-white font-bold text-sm">
-          {Math.max(0, Math.round(timeLeft))}
-        </span>
-      </div>
-    </div>
+    <img
+      src={imgSrc}
+      alt={`Card ${value}`}
+      className="w-[23px]"
+      onLoad={handleLoad}
+      loading="eager"
+    />
   );
 };
 
-/** Card display */
-const CasinoCard = ({ value }) => {
-  if (!value) return null;
-  const imgSrc = value === "1" ? "/cards/0.webp" : `/cards/${value}.webp`;
-  return <img src={imgSrc} alt={`Card ${value}`} className="w-[23px]" />;
-};
-
-
-const CT3032CasinoIframe = ({ gameId, data, setSelfSuspend }) => {
-  const domainDetails = useSelector((state) => state.domainConfig);
-
-
+const CT3032CasinoIframe = ({ gameId, data, setSelfSuspend, iframeUrl }) => {
   const [round, setRound] = useState(null);
-
-  const initialTime = useRef(Number(round?.autotime) || 0);
-  const [timeLeft, setTimeLeft] = useState(initialTime.current);
-  const [loaded, setLoaded] = useState(false);
-  const [winFlag, setWinFlag] = useState(false);
-  const [winData, setWinData] = useState(null);
+  const [timeLeft, setTimeLeft] = useState(0);
+  const [openTime, setOpenTime] = useState(0);
 
   useEffect(() => {
-    const newRound = data?.data?.t1?.[0];
-    if (newRound?.mid) {
-      setRound(newRound);
-      const newTime = Number(newRound?.autotime);
-      initialTime.current = newTime;
-      setTimeLeft(newTime);
-    }
-
+    if (!data) return;
   }, [data]);
 
-  // ✅ Countdown timer
   useEffect(() => {
-    let start = Date.now();
-    let rafId;
+    setOpenTime(Number(data?.leftSecBase || 15));
+  }, [data?.status]);
 
-    const tick = () => {
-      const elapsed = (Date.now() - start) / 1000;
-      const remaining = initialTime.current - elapsed;
+  useEffect(() => {
+    if (data?.status == "SUSPEND") return;
+    if (openTime <= 0) return;
 
-      if (remaining <= 0) {
-        setTimeLeft(0);
-        return;
-      }
+    const timer = setTimeout(() => {
+      setOpenTime((prev) => prev - 1);
+    }, 1000);
 
-      setTimeLeft(remaining);
-      rafId = requestAnimationFrame(tick);
+    return () => clearTimeout(timer);
+  }, [openTime, data?.status]);
+
+  const initialTimeRef = useRef(0);
+  const startRef = useRef(null);
+  const [loadedCards, setLoadedCards] = useState({});
+
+  const markLoaded = useCallback((key) => {
+    setLoadedCards((prev) => ({ ...prev, [key]: true }));
+  }, []);
+
+  useEffect(() => {
+    const mergedRound = {
+      mid: data?.roundId,
+      autotime: data?.seconds || 0,
+
+
+
+      C1: data?.cardsArr?.DRAGON?.card_1,
+      C2: data?.cardsArr?.TIGER?.card_1,
+
     };
 
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
+    if (!mergedRound.mid) return;
+
+    setRound(mergedRound);
+
+    setTimeLeft(Number(mergedRound.autotime));
+  }, [data]);
+
+  useEffect(() => {
+    if (!startRef.current) return;
+
+    let raf;
+    const tick = () => {
+      const elapsed = (Date.now() - startRef.current) / 1000;
+      const remaining = Math.max(0, initialTimeRef.current - elapsed);
+
+      setTimeLeft(remaining);
+
+      if (remaining > 0) {
+        raf = requestAnimationFrame(tick);
+      }
+    };
+
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
   }, [round?.mid]);
 
   useEffect(() => {
     setSelfSuspend(timeLeft <= 2);
   }, [timeLeft, setSelfSuspend]);
 
-  useEffect(() => {
-    const dragonCard = round?.C1; // Dragon's card
-    const tigerCard = round?.C2;  // Tiger's card
-    const mid = round?.mid;
-  
-    // ✅ When both cards are revealed (not "1" or undefined)
-    if (dragonCard && dragonCard !== "1" && tigerCard && tigerCard !== "1" && mid) {
-      // Helper function to get card rank value for comparison
-      const getCardRankValue = (card) => {
-        const rankMatch = card.match(/^(A|K|Q|J|\d{1,2})/);
-        const rank = rankMatch ? rankMatch[0] : null;
-        
-        if (rank === "A") return 1;
-        if (rank === "K") return 13;
-        if (rank === "Q") return 12;
-        if (rank === "J") return 11;
-        return parseInt(rank);
-      };
-  
-      const dragonRank = getCardRankValue(dragonCard);
-      const tigerRank = getCardRankValue(tigerCard);
-  
-      let win = 0;
-  
-      // Determine winner based on Dragon Tiger rules
-      if (dragonRank > tigerRank) {
-        win = 1; // Dragon wins
-      } else if (tigerRank > dragonRank) {
-        win = 2; // Tiger wins  
-      } else {
-        win = 0; // Tie (same rank)
-      }
-  
-      const resultData = { 
-        win, 
-        dragonCard, 
-        tigerCard, 
-        dragonRank,
-        tigerRank,
-        mid 
-      };
-  
-      setWinData(resultData);
-      setWinFlag(true);
-    } else {
-      // ✅ Hide popup when new round starts (cards reset)
-      setWinFlag(false);
-      setWinData(null);
-    }
-  }, [round?.C1, round?.C2, round?.mid]); // ✅ Updated dependencies
-  
-  // Update your label logic too
-  let label = null;
-  
-  if (winData?.win == 1) {
-    label = "DRAGON"; // Updated label
-  } else if (winData?.win == 2) {
-    label = "TIGER";  // Updated label
-  } else {
-    label = "TIE";
-  }
-  
   return (
     <div className="bg-black aspect-video relative w-full h-full overflow-hidden">
-      {/* Game iframe */}
       <div className="relative w-full aspect-video bg-black">
-      {winFlag &&
-          <WinPopup result={winData} label={label}  />
-        }
-        {/* {!loaded && (
-          <div className="absolute inset-0 flex items-center justify-center text-white">
-            <img src="/casino/universe.gif" alt="universe" className="h-[220px] w-[220px] object-contain"/>
-          </div>
-        )} */}
-        <iframe
-          src={`https://casino.diamondcricketid.com/swiftdizire/?id=${"dt20"}&muted`}
-          className="absolute top-0 left-0 w-full h-full border-0"
-          allow="autoplay; fullscreen"
-          onLoad={() => setLoaded(true)}
-          // sandbox="allow-same-origin allow-scripts allow-popups allow-forms allow-autoplay"
+
+
+        <UniversalCasinoIframe
+          gameId={gameId || "99.0019"}
+          iframeUrl={iframeUrl}
         />
+        {data?.badgeresult && (
+          <div className="absolute h-[100%] w-[100%] top-0">
+            <div className="absolute left-0 bottom-1/2 w-full p-[5px] box-content flex justify-center z-20"><div className="px-[6px] py-[6px] min-h-[20px] text-[14px] leading-[21px] font-normal text-black uppercase
+          bg-[linear-gradient(-180deg,#fd8f3b_0%,#fd3523_100%)] rounded-[16px_2px]">{data?.badgeresult} WIN</div></div>
+          </div>
+        )}
       </div>
 
-      {/* Overlay */}
-      <div className="absolute inset-0 z-[10] flex flex-col justify-start p-2">
-        {/* Top row with timer */}
+      <div className="absolute inset-0 z-[10] flex flex-col justify-start p-1">
         <div className="flex justify-between items-start">
-          <div>
-            <p className="text-white text-sm font-bold">RID: {round?.mid}</p>
-          </div>
-          <CountdownCircle
-            timeLeft={timeLeft}
-            initialTime={initialTime.current}
-            color={domainDetails?.primaryColor}
+          <TimerOverlay
+            mid={round?.mid}
+            gameTime={
+              data?.status === "SUSPEND"
+                ? 0
+                : Number(data?.leftSec)
+            }
+            totalTime={25}
           />
         </div>
+      </div>
 
-        {/* Player cards */}
-        <div>
-          {/* Player A */}
-          <div className="flex flex-col -mt-[40px]">
-            <p className="text-white font-bold text-[13px]">Dragon</p>
-            <div className="flex gap-1">
-              <CasinoCard value={round?.C1} />
-              {/* <CasinoCard value={round?.C2} /> */}
-              {/* <CasinoCard value={round?.C3} /> */}
-            </div>
+      {/* Overlay Cards + Timer */}
+      <div className="absolute inset-0 z-[10] w-[120px] h-[125px] flex flex-col justify-start !bg-[#00000066] p-1">
+        <p className="text-white text-[10px] font-bold">
+          RID: {round?.mid || data?.roundId || "---"}
+        </p>
+
+        {/* Player A */}
+        <div className="flex flex-col">
+          <p className="text-white font-bold text-[12.5px]">DRAGON</p>
+          <div className="flex gap-1">
+            <CasinoCard value={round?.C1} id="C1" onLoaded={markLoaded} />
+
           </div>
+        </div>
 
-          {/* Player B */}
-          <div className="flex flex-col">
-            <p className="text-white font-bold text-[13px]">Tiger</p>
-            <div className="flex gap-1">
-              <CasinoCard value={round?.C2} />
-              {/* <CasinoCard value={round?.C5} />
-              <CasinoCard value={round?.C6} /> */}
-            </div>
+        {/* Player B */}
+        <div className="flex flex-col">
+          <p className="text-white font-bold text-[12.5px]">TIGER</p>
+          <div className="flex gap-1">
+            <CasinoCard value={round?.C2} id="C2" onLoaded={markLoaded} />
+
           </div>
         </div>
       </div>
