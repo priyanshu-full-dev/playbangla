@@ -1,9 +1,9 @@
 import { useEffect } from "react";
+import { isEnglishPort } from "../MahadevExchSrc/utils/language";
 
 const GoogleTranslate = () => {
   useEffect(() => {
-    const isPort5177 = window.location.host==="kuberbook.online";
-    if (isPort5177) {
+    if (isEnglishPort()) {
       document.cookie = "googtrans=/en/en; path=/";
     } else {
       const langCookie = document.cookie

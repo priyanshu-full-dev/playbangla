@@ -6,14 +6,13 @@ import {
   IoCloseSharp,
   IoChevronBackSharp,
 } from "react-icons/io5";
-import { subscribeToLogin } from "../../socketClient";
 import { toast } from "react-toastify";
 import { setAccountType } from "../../redux/slices/accountSlice";
 import { useDispatch, useSelector } from "react-redux";
 import { createLoginRecord, Demo, login } from "../../api";
 import { loginSuccess } from "../../redux/slices/userSlice";
 import { generatePresignedUrl } from "../../utils/helper/generatePresignedUrl";
-import { t, isPort5177 } from "../utils/language";
+import { t, isEnglishPort } from "../utils/language";
 import { selectSiteLogo } from "../../utils/helper/commonSelectors";
 
 const LoginModal = ({ onClose }) => {
@@ -84,12 +83,16 @@ const LoginModal = ({ onClose }) => {
     setLoading((prev) => ({ ...prev, real: true }));
 
     try {
-      const response = await subscribeToLogin(formData);
+      const response = await login(formData);
+      const resData = response?.data || response;
 
-      if (response.success) {
-        const { token, userdata } = response;
+      if (response?.success && (resData?.token || resData?.success)) {
+        const token = resData.token;
+        const userdata = resData.userdata || resData.data?.userdata;
 
-        localStorage.setItem("userId", userdata?._id);
+        if (token) localStorage.setItem("token", token);
+        if (userdata?._id) localStorage.setItem("userId", userdata?._id);
+        if (userdata) localStorage.setItem("userdata", JSON.stringify(userdata));
 
         dispatch(
           loginSuccess({
@@ -105,13 +108,13 @@ const LoginModal = ({ onClose }) => {
           }),
         );
 
-        toast.success(response.message || t("Login successful", "লগইন সফল হয়েছে"));
+        toast.success(resData?.message || t("Login successful", "লগইন সফল হয়েছে"));
 
         onClose();
 
-        await createLoginRecord();
+        await createLoginRecord({ userName: formData.userName }).catch(() => {});
       } else {
-        toast.error(response.message || "invalid credentials");
+        toast.error(resData?.message || response?.data?.message || "Invalid credentials");
       }
     } catch (error) {
       console.error("Login API error:", error);
@@ -218,7 +221,7 @@ const LoginModal = ({ onClose }) => {
 
         <div className="relative bg-[#1a1a1a] w-[100%] md:w-[420px] rounded-[10px] p-4 px-4  shadow-xl">
           <img
-            src={isPort5177() ? "/Welcome516_en.jpg" : "/Welcome516.png"}
+            src={isEnglishPort() ? "/Welcome516_en.jpg" : "/Welcome516.png"}
             alt=""
             className="w-full h-[182px] rounded"
           />

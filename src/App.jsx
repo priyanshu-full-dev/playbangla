@@ -15,9 +15,8 @@ import { fetchNetworkDetails } from "./redux/slices/networkSlice";
 
 import "./App.css";
 
-import { NprRouter } from "./NprSrc/NprRoutes";
-import { KuberBook333Router } from "./KuberBook333Src/KuberBook333Routes";
-import PageSkeleton from "./Kuberbook666/components/Loader/PageSkeleton";
+import { MahadevExchRouter } from "./MahadevExchSrc/MahadevExchRoutes";
+import Loader from "./MahadevExchSrc/components/Loader/Loader";
 
 /* =========================================================
    ROUTER LOADERS
@@ -27,26 +26,6 @@ const routerLoaders = {
   playbangla: () =>
     import("./MahadevExchSrc/MahadevExchRoutes").then(
       (module) => module.MahadevExchRouter,
-    ),
-
-  kuberbook666: () =>
-    import("./Kuberbook666/Kuberbook666Routes").then(
-      (module) => module.Kuberbook666Router,
-    ),
-
-  kuberbook333: () =>
-    import("./KuberBook333Src/KuberBook333Routes").then(
-      (module) => module.KuberBook333Router,
-    ),
-
-  asianexchange: () =>
-    import("./KuberBook333Src/KuberBook333Routes").then(
-      (module) => module.KuberBook333Router,
-    ),
-
-  npr: () =>
-    import("./NprSrc/NprRoutes").then(
-      (module) => module.NprRouter,
     ),
 };
 
@@ -153,6 +132,13 @@ const App = () => {
   --------------------------------------------------------- */
 
   const domainName = useMemo(() => {
+    const searchParams = new URLSearchParams(window.location.search);
+    const urlDomain = searchParams.get("domain");
+    if (urlDomain) return urlDomain;
+
+    const envDomain = import.meta.env.VITE_SITE_DOMAIN;
+    if (envDomain) return envDomain;
+
     return window.location.host.includes("localhost") ||
       window.location.host.includes("127.0.0.1")
       ? "asianexchange.club"
@@ -170,12 +156,7 @@ const App = () => {
       const searchParams = new URLSearchParams(window.location.search);
       const urlLayout =
         searchParams.get("project") || searchParams.get("layout");
-      const isPort5177 =
-        window.location.port === "5177" ||
-        window.location.host.includes("5177");
-      const domainLayout =
-        domainName.toLowerCase().includes("npr") || isPort5177 ? "npr" : null;
-      const layout = urlLayout || domainLayout || siteDetails?.layout;
+      const layout = urlLayout || siteDetails?.layout;
 
       if (!layout) {
         return;
@@ -383,12 +364,12 @@ const App = () => {
   }, [dispatch]);
 
   /* =========================================================
-     UI & FINAL ROUTER (NPR77)
+     UI & FINAL ROUTER (PlayBangla / MahadevExch)
   ========================================================= */
 
   return (
-    <Suspense fallback={<PageSkeleton />}>
-      <RouterProvider router={NprRouter} />
+    <Suspense fallback={<Loader />}>
+      <RouterProvider router={MahadevExchRouter} />
     </Suspense>
   );
 };
