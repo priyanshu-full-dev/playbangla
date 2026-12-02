@@ -1,3 +1,4 @@
+/* eslint-disable react/prop-types */
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Pagination, Autoplay } from "swiper/modules";
 
@@ -26,17 +27,21 @@ const BannerSlider = ({ images = [] }) => {
         loop={images?.length > 1}
         className="bannerSwiper"
       >
-        {images?.map((img, i) => (
-          <SwiperSlide key={i}>
-            <img
-              onClick={() => img?.path && navigate(`/${img?.path}` || "/home")}
-              src={img?.url}
-              alt={`banner-${i}`}
-              className="w-full h-[200px] object-cover rounded-md"
-              loading="lazy"
-            />
-          </SwiperSlide>
-        ))}
+        {images?.map((img, i) => {
+          const src = typeof img === "string" ? img : img?.url;
+          if (!src) return null;
+          return (
+            <SwiperSlide key={i}>
+              <img
+                onClick={() => img?.path && navigate(`/${img.path}`)}
+                src={src}
+                alt={`banner-${i}`}
+                className="w-full h-[200px] object-cover rounded-md"
+                loading="lazy"
+              />
+            </SwiperSlide>
+          );
+        })}
       </Swiper>
     </div>
   );
