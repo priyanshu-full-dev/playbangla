@@ -10,7 +10,6 @@ import {
 import {
   IoPaperPlane,
   IoCloseSharp,
-  IoChevronBackSharp,
 } from "react-icons/io5";
 
 import { useSelector } from "react-redux";
@@ -29,9 +28,10 @@ const SignupModal = ({ onClose }) => {
   const [showConfirm, setShowConfirm] = useState(false);
 
   const [isLoading, setIsLoading] = useState(false);
+  const [isOtpLoading, setIsOtpLoading] = useState(false);
+  const [otpSent, setOtpSent] = useState(false);
   const [passwordError, setPasswordError] = useState("");
   const [params, setParams] = useState({});
-  const [step, setStep] = useState("signup");
   const [otp, setOtp] = useState("");
 
   const [formData, setFormData] = useState({
@@ -221,6 +221,26 @@ const SignupModal = ({ onClose }) => {
       userName: value,
       name: value,
     }));
+
+    setErrors((prev) => ({
+      ...prev,
+      phone: "",
+    }));
+  };
+
+  // ---------------- otp ----------------
+
+  const handleOtpChange = (e) => {
+    const value = e.target.value.replace(/\D/g, "").slice(0, 6);
+    setOtp(value);
+    setFormData((prev) => ({
+      ...prev,
+      otp: value,
+    }));
+    setErrors((prev) => ({
+      ...prev,
+      otp: "",
+    }));
   };
 
   // ---------------- password validation ----------------
@@ -266,6 +286,12 @@ const SignupModal = ({ onClose }) => {
       }
     }
 
+    if (!String(otp || "").trim()) {
+      newErrors.otp = "Please enter OTP";
+    } else if (String(otp).trim().length < 4) {
+      newErrors.otp = "Enter valid OTP";
+    }
+
     if (!form.confirmPassword.trim()) {
       newErrors.confirmPassword = "Confirm Password is mandatory";
     }
@@ -282,7 +308,50 @@ const SignupModal = ({ onClose }) => {
     };
   };
 
-  // ---------------- send OTP (step 1) ----------------
+  // ---------------- send OTP ----------------
+
+  const handleGetOtp = async () => {
+    const cleanPhone = form.phone.replace(/\D/g, "");
+    if (cleanPhone.length !== 10) {
+      setErrors((prev) => ({
+        ...prev,
+        phone: "Phone number must be 10 digits",
+      }));
+      toast.error("Please enter a valid 10-digit phone number");
+      return;
+    }
+
+    setIsOtpLoading(true);
+
+    try {
+      const res = await SendOtp({ mobile: cleanPhone });
+
+      const otpOk =
+        res?.success &&
+        res?.data?.success !== false &&
+        !res?.data?.error;
+
+      if (otpOk) {
+        toast.success(res?.data?.message || "OTP sent successfully");
+        setOtpSent(true);
+      } else {
+        toast.error(
+          res?.data?.message ||
+            res?.data?.error ||
+            "Failed to send OTP",
+        );
+      }
+    } catch (err) {
+      toast.error(
+        err?.response?.data?.message || "Error sending OTP. Please try again.",
+      );
+      console.log(err);
+    } finally {
+      setIsOtpLoading(false);
+    }
+  };
+
+  // ---------------- register with OTP ----------------
 
   const handleSubmit = async () => {
     const { isValid, firstError } = validate();
@@ -300,47 +369,7 @@ const SignupModal = ({ onClose }) => {
       return;
     }
 
-    setIsLoading(true);
-
-    try {
-      const cleanPhone = form.phone.replace(/\D/g, "").slice(-10);
-      const res = await SendOtp({ mobile: cleanPhone });
-
-      const otpOk =
-        res?.success &&
-        res?.data?.success !== false &&
-        !res?.data?.error;
-
-      if (otpOk) {
-        toast.success(res?.data?.message || "OTP sent successfully");
-        setOtp("");
-        setStep("otp");
-      } else {
-        toast.error(
-          res?.data?.message ||
-            res?.data?.error ||
-            "Failed to send OTP",
-        );
-      }
-    } catch (err) {
-      toast.error(
-        err?.response?.data?.message || "Error sending OTP. Please try again.",
-      );
-      console.log(err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // ---------------- confirm OTP & register (step 2) ----------------
-
-  const handleConfirmOtp = async () => {
     const cleanOtp = String(otp || "").trim();
-    if (!cleanOtp) {
-      toast.error("Please enter OTP");
-      return;
-    }
-
     setIsLoading(true);
 
     try {
@@ -397,17 +426,6 @@ const SignupModal = ({ onClose }) => {
       <div onClick={onClose} className="absolute inset-0 bg-black/80 z-[1]" />
 
       <div className="relative z-[2] w-full md:w-[420px] modal-open">
-        {step === "otp" && (
-          <button
-            onClick={() => setStep("signup")}
-            className="absolute font-bold h-[50px] left-0 top-[-29px] bg-[#2c2c2c] text-white text-[12px] px-2 rounded-[10px]"
-          >
-            <div className="flex items-center gap-2 -mt-5">
-              <IoChevronBackSharp size={18} />
-            </div>
-          </button>
-        )}
-
         {/* Close */}
         <button
           onClick={onClose}
@@ -425,28 +443,60 @@ const SignupModal = ({ onClose }) => {
             <img src="/jalwa-logo.png" className="h-[34px] object-contain" alt="Jalwa" />
           </div>
 
-          {step === "signup" && (
-            <>
-              {/* Phone */}
-              <div className="flex gap-3 mb-1">
+          <>
+              {/* Phone + Get OTP Button */}
+              <div className="flex gap-2 mb-1">
                 <input
                   name="country"
                   value={form.country}
                   onChange={handleChange}
-                  className="w-[120px] bg-transparent border border-white rounded-[8px] px-3 py-1.5 text-[12px] text-white"
+                  className="w-[82px] bg-transparent border border-white rounded-[8px] px-2 py-1.5 text-[12px] text-white text-center"
                 />
 
-                <input
-                  name="phone"
-                  value={form.phone}
-                  onChange={handlePhoneChange}
-                  placeholder={t("Phone Number", "ফোন নম্বর")}
-                  className="flex-1 bg-transparent border border-white rounded-[8px] px-3 py-1.5 text-[12px] text-white"
-                />
+                <div className="relative flex-1 flex items-center">
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    name="phone"
+                    value={form.phone}
+                    onChange={handlePhoneChange}
+                    placeholder={t("Phone Number", "ফোন নম্বর")}
+                    className="w-full bg-transparent border border-white rounded-[8px] px-3 pr-[88px] py-1.5 text-[12px] text-white"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={handleGetOtp}
+                    disabled={isOtpLoading}
+                    className="absolute right-1 bg-[#00723B] hover:bg-[#008f4a] text-white text-[11px] font-bold px-2.5 py-1 rounded-[6px] disabled:opacity-60 whitespace-nowrap cursor-pointer"
+                  >
+                    {isOtpLoading
+                      ? "..."
+                      : otpSent
+                        ? "Resend OTP"
+                        : "Get OTP"}
+                  </button>
+                </div>
               </div>
 
               <div className="text-[red] text-[11px] min-h-[13px]">
                 <p className="!mb-1">{errors.phone}</p>
+              </div>
+
+              {/* Enter OTP */}
+              <input
+                type="tel"
+                inputMode="numeric"
+                maxLength={6}
+                name="otp"
+                value={otp}
+                onChange={handleOtpChange}
+                placeholder={t("Enter OTP", "ওটিপি লিখুন")}
+                className="w-full mb-1 bg-transparent border border-white rounded-[8px] px-3 py-1.5 text-[12px] text-white"
+              />
+
+              <div className="text-[red] text-[11px] min-h-[13px]">
+                <p className="!mb-1">{errors.otp}</p>
               </div>
 
               {/* Username */}
@@ -537,7 +587,7 @@ const SignupModal = ({ onClose }) => {
                 disabled={isLoading}
                 className="w-full bg-white text-black font-extrabold py-2 text-[14px] rounded-[8px] mb-1 disabled:opacity-60"
               >
-                {isLoading ? t("Sending OTP...", "ওটিপি পাঠানো হচ্ছে...") : t("Sign Up", "সাইন আপ")}
+                {isLoading ? t("Signing up...", "অপেক্ষা করুন...") : t("Sign Up", "সাইন আপ")}
               </button>
 
               <p className="text-center text-[14px] font-extrabold text-white mb-1">
@@ -596,52 +646,7 @@ const SignupModal = ({ onClose }) => {
                   <FaFacebookF className="text-white text-xl" />
                 </div>
               </div>
-            </>
-          )}
-
-          {step === "otp" && (
-            <div className="relative   rounded-[10px] ">
-              <h2 className="text-white text-center font-bold text-[28px] mb-4">
-                Enter OTP
-              </h2>
-
-              <p className="text-white text-[14px] mb-2">
-                Check your mobile for the OTP
-              </p>
-
-              <input
-                type="tel"
-                inputMode="numeric"
-                maxLength={6}
-                value={otp}
-                onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                placeholder="Enter Otp"
-                className="w-full mb-1 bg-transparent border border-white rounded-[8px] px-3 py-2 text-[12px] text-white"
-              />
-
-              <div className="flex justify-between items-center mt-4 text-white text-[14px]">
-                <span>OTP is only valid for 5 minutes</span>
-
-                <button
-                  type="button"
-                  onClick={handleSubmit}
-                  disabled={isLoading}
-                  className="border border-white px-4 py-1 rounded disabled:opacity-60"
-                >
-                  Resend OTP
-                </button>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleConfirmOtp}
-                disabled={isLoading}
-                className="w-full bg-white text-black font-extrabold py-2 text-[14px] rounded-[8px] mb-4 mt-12 disabled:opacity-60"
-              >
-                {isLoading ? "Processing..." : "CONFIRM"}
-              </button>
-            </div>
-          )}
+          </>
         </div>
       </div>
     </div>
