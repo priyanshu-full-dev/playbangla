@@ -51,7 +51,9 @@ const MatchLive = () => {
 
     return (
       matches?.data
-        ?.filter((e) => e?.matchOdds?.some((odds) => odds?.inplay))
+        ?.filter((e) =>
+          Boolean(e?.inPlay || e?.matchOdds?.some((odds) => odds?.inplay)),
+        )
         ?.map((match) => ({
           ...match,
           sportName,
@@ -135,8 +137,8 @@ const MatchLive = () => {
                 <div className="flex items-center gap-[6px]">
                   <IoRadio className="text-green-400 text-[14px] animate-pulse" />
 
-                  <span className="truncate w-[120px] text-[12px] text-[#ffffffb3] font-semibold">
-                    {match.competitionName}
+                  <span className="text-[12px] text-green-400 font-semibold">
+                    In-Play
                   </span>
                 </div>
 
