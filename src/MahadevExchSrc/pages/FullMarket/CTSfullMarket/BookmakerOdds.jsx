@@ -259,9 +259,8 @@ export const MarketRunnerContainer = ({
       >
         {/* Runner Column */}
         <div
-          className={`flex flex-col justify-center w-[${
-            isMobile ? "65%" : "30%"
-          }] pl-2 pr-1 py-1`}
+          className={`flex flex-col justify-center w-[${isMobile ? "65%" : "30%"
+            }] pl-2 pr-1 py-1`}
         >
           <p className="text-[14px] font-extrabold text-[#212529]">
             {runnerData?.runnerName || runner?.runner || "unknown"}
@@ -270,9 +269,8 @@ export const MarketRunnerContainer = ({
           <div className="flex flex-row items-center">
             {placedBetCalculation !== 0 && (
               <p
-                className={`flex flex-row items-center text-[10px] font-semibold ${
-                  placedBetCalculation > 0 ? "text-green-600" : "text-red-500"
-                }`}
+                className={`flex flex-row items-center text-[13px] font-extrabold ${placedBetCalculation > 0 ? "text-green-600" : "text-red-500"
+                  }`}
               >
                 {" "}
                 <span>
@@ -284,13 +282,11 @@ export const MarketRunnerContainer = ({
             )}
             {activeBet && newCalc && (
               <p
-                className={`flex flex-row items-center text-[10px] font-semibold ${
-                  placedBetCalculation === 0 ? "" : "ml-2"
-                } ${
-                  Number(newCalc || 0) + (Number(placedBetCalculation) || 0) > 0
+                className={`flex flex-row items-center text-[10px] font-semibold ${placedBetCalculation === 0 ? "" : "ml-2"
+                  } ${Number(newCalc || 0) + (Number(placedBetCalculation) || 0) > 0
                     ? "text-green-600"
                     : "text-red-500"
-                }`}
+                  }`}
               >
                 {" "}
                 <span>
@@ -310,9 +306,8 @@ export const MarketRunnerContainer = ({
         {/* MarketCell Column */}
 
         <div
-          className={`p-1.5 pr-2  ${
-            (runner?.status || "").toLowerCase() != "active" ? "aura-suspended" : ""
-          } flex gap-1 flex-grow w-[${isMobile ? "45%" : "70%"}]`}
+          className={`p-1.5 pr-2  ${(runner?.status || "").toLowerCase() != "active" ? "aura-suspended" : ""
+            } flex gap-1 flex-grow w-[${isMobile ? "45%" : "70%"}]`}
           data-label={
             (runner?.status || "").toLowerCase() != "active"
               ? runner?.status || "Suspended"
@@ -396,11 +391,10 @@ export const MarketRunnerContainer = ({
         selection={runner?.runner}
         selectedOdds={selfSelectedOdds}
         setActiveBet={setActiveBet}
-        suspendNow={`${
-          (runner?.status || "").toLowerCase() != "active" || selfSelectedOdds == 0
-            ? "aura-suspended"
-            : ""
-        }`}
+        suspendNow={`${(runner?.status || "").toLowerCase() != "active" || selfSelectedOdds == 0
+          ? "aura-suspended"
+          : ""
+          }`}
         runners={marketRunners.map(({ runner: r, selectionId: sid }) => {
           return { runner: r, selectionId: sid };
         })}

@@ -304,22 +304,22 @@ export const MarketRunnerContainer = ({
     );
   };
 
-useEffect(() => {
+  useEffect(() => {
 
-  if (!selectedBetType) return;
+    if (!selectedBetType) return;
 
-  const backOdds = runner?.ex?.availableToBack?.[0]?.price;
-  const layOdds = runner?.ex?.availableToLay?.[0]?.price;
+    const backOdds = runner?.ex?.availableToBack?.[0]?.price;
+    const layOdds = runner?.ex?.availableToLay?.[0]?.price;
 
-  if (selectedBetType === "Back" && backOdds) {
-    setLiveOdds(backOdds);
-  }
+    if (selectedBetType === "Back" && backOdds) {
+      setLiveOdds(backOdds);
+    }
 
-  if (selectedBetType === "Lay" && layOdds) {
-    setLiveOdds(layOdds);
-  }
+    if (selectedBetType === "Lay" && layOdds) {
+      setLiveOdds(layOdds);
+    }
 
-}, [runner?.ex]);
+  }, [runner?.ex]);
 
   const calculateBetValues = useCallback(
     (runnerItem, targetMarketId) => {
@@ -385,9 +385,8 @@ useEffect(() => {
               placedBetsInThisMarket?.length > 0 &&
               numericPlacedCalc !== 0 && (
                 <p
-                  className={`flex flex-row items-center text-[10px] font-semibold ${
-                    numericPlacedCalc > 0 ? "text-green-600" : "text-red-500"
-                  }`}
+                  className={`flex flex-row items-center text-[13px] font-extrabold ${numericPlacedCalc > 0 ? "text-green-600" : "text-red-500"
+                    }`}
                 >
                   {" "}
                   <span>
@@ -401,13 +400,11 @@ useEffect(() => {
               )}
             {newCalc ? (
               <p
-                className={`flex flex-row items-center text-[10px] font-semibold ${
-                  placedBetCalculation === 0 ? "" : "ml-2"
-                } ${
-                  Number(newCalc || 0) + (Number(placedBetCalculation) || 0) > 0
+                className={`flex flex-row items-center text-[10px] font-semibold ${placedBetCalculation === 0 ? "" : "ml-2"
+                  } ${Number(newCalc || 0) + (Number(placedBetCalculation) || 0) > 0
                     ? "text-green-600"
                     : "text-red-500"
-                }`}
+                  }`}
               >
                 {" "}
                 <span>
@@ -426,22 +423,21 @@ useEffect(() => {
 
         {/* Back / Lay cells */}
         <div
-          className={`p-1.5 pr-2 ${
-            runner?.status?.toLowerCase() !== "active" ||
+          className={`p-1.5 pr-2 ${runner?.status?.toLowerCase() !== "active" ||
             (marketStatus?.toLowerCase() !== "active" &&
               marketStatus?.toLowerCase() !== "open")
-              ? "aura-suspended"
-              : ""
-          } flex gap-1 flex-grow ${isMobile ? "w-[45%]" : "w-[70%]"}`}
+            ? "aura-suspended"
+            : ""
+            } flex gap-1 flex-grow ${isMobile ? "w-[45%]" : "w-[70%]"}`}
           data-label={
             runner?.status?.toLowerCase() !== "active" ||
-            marketStatus?.toLowerCase() !== "active"
+              marketStatus?.toLowerCase() !== "active"
               ? (runner?.status?.toLowerCase() !== "active"
-                  ? runner?.status
-                  : marketStatus?.toLowerCase() !== "active" &&
-                      marketStatus?.toLowerCase() !== "open"
-                    ? marketStatus
-                    : "") || "Suspended"
+                ? runner?.status
+                : marketStatus?.toLowerCase() !== "active" &&
+                  marketStatus?.toLowerCase() !== "open"
+                  ? marketStatus
+                  : "") || "Suspended"
               : ""
           }
         >
@@ -475,11 +471,10 @@ useEffect(() => {
         selectedOdds={selfSelectedOdds}
         liveOdds={liveOdds}
         setActiveBet={setActiveBet}
-        suspendNow={`${
-          runner?.status?.toLowerCase() != "active" || selfSelectedOdds == 0
-            ? "aura-suspended"
-            : ""
-        }`}
+        suspendNow={`${runner?.status?.toLowerCase() != "active" || selfSelectedOdds == 0
+          ? "aura-suspended"
+          : ""
+          }`}
         runners={marketRunners}
       />
     </div>
