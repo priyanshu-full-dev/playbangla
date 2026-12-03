@@ -408,3 +408,56 @@ export const filterAndSortSportMatches = (
       return Number(bInPlay) - Number(aInPlay);
     });
 };
+
+export const calculateMarketRunnerPnl = (
+  placedBets = [],
+  runnerSelectionId,
+  eventId,
+  marketId,
+  isBookmaker = false,
+) => {
+  if (!Array.isArray(placedBets) || placedBets.length === 0) return 0;
+
+  const targetSelection = String(runnerSelectionId ?? "").trim();
+  const targetEvent = String(eventId ?? "").trim();
+  const targetMarket = String(marketId ?? "").trim();
+
+  return placedBets.reduce((acc, fb) => {
+    if (!fb) return acc;
+    if (fb.status && String(fb.status).toLowerCase() === "settled") return acc;
+
+    const fbMarketId = String(fb.marketId ?? "").trim();
+    if (targetMarket && fbMarketId && fbMarketId !== targetMarket) return acc;
+
+    const fbEventId = String(fb.eventId ?? fb.matchId ?? "").trim();
+    if (targetEvent && fbEventId && fbEventId !== targetEvent) return acc;
+
+    const fbSelection = String(fb.selectionId ?? "").trim();
+    if (!fbSelection) return acc;
+
+    const stake = Number(fb.stake) || 0;
+    const odds = Number(fb.oddsReq ?? fb.price ?? 0);
+
+    const rawFavour =
+      fb.favourMargin !== undefined && fb.favourMargin !== null && !Number.isNaN(Number(fb.favourMargin))
+        ? Math.abs(Number(fb.favourMargin))
+        : isBookmaker
+          ? (odds * stake) / 100
+          : odds > 1 && stake > 0
+            ? (odds - 1) * stake
+            : 0;
+
+    const rawAgainst =
+      fb.againstMargin !== undefined && fb.againstMargin !== null && !Number.isNaN(Number(fb.againstMargin))
+        ? Math.abs(Number(fb.againstMargin))
+        : stake;
+
+    const isBack = String(fb.type || "").toLowerCase() === "back";
+    const isSameRunner = fbSelection === targetSelection;
+
+    if (isSameRunner) {
+      return acc + (isBack ? rawFavour : -rawAgainst);
+    }
+    return acc + (isBack ? -rawAgainst : rawFavour);
+  }, 0);
+};

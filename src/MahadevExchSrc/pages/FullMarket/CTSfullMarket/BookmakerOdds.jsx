@@ -17,6 +17,7 @@ import { IoInformationCircleOutline } from "react-icons/io5";
 import RulesModal from "./RulesModal";
 import { handleOpenPlaceBet } from "../../../../redux/slices/placeBetSlice";
 import PlaceBet from "../../../components/PlaceBet";
+import { calculateMarketRunnerPnl } from "../../../../utils/auraAdapter";
 export function formatToKOrM(value) {
   if (!value) return value;
   if (value >= 1_000_000) {
@@ -30,7 +31,7 @@ export function formatToKOrM(value) {
 
 function BookMakerOdds() {
   const [searchParams] = useSearchParams();
-  const eventId = Number(searchParams.get("eventId"));
+  const eventId = String(searchParams.get("eventId") || "");
   const { bookMakerData: BmakerData } = useSelector(
     (state) => state.bookmakerOdds || [],
   );
@@ -63,19 +64,21 @@ const MarketContainer = ({ market, markets }) => {
   const [showMarket, setShowMarket] = useState(true);
   const [activeBet, setActiveBet] = useState(null);
   const [searchParams] = useSearchParams();
-  const eventId = Number(searchParams.get("eventId"));
+  const eventId = String(searchParams.get("eventId") || "");
   const sportId = Number(searchParams.get("eventType"));
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const eventName = searchParams.get("eventName");
-  const competitionId = Number(searchParams.get("competitionId"));
+  const competitionId = String(searchParams.get("competitionId") || "");
 
-  const placedBets = useSelector((state) => state.account.bets || []);
+  const placedBets = useSelector((state) =>
+    state?.account?.bets?.length ? state.account.bets : state?.bets?.bets || [],
+  );
   const placedBetsInThisMarket = placedBets.filter(
     (pb) =>
-      pb?.marketId == marketId &&
-      pb.market == marketName &&
-      pb.event == eventName,
+      String(pb?.marketId || "") === String(marketId || "") &&
+      (!pb?.market || !marketName || pb.market === marketName) &&
+      (!pb?.event || !eventName || pb.event === eventName),
   );
 
   return (
@@ -176,9 +179,9 @@ export const MarketRunnerContainer = ({
   const dispatch = useDispatch();
   const [searchParams] = useSearchParams();
   const sportId = Number(searchParams.get("eventType"));
-  const eventId = Number(searchParams.get("eventId"));
+  const eventId = String(searchParams.get("eventId") || "");
 
-  const competitionId = Number(searchParams.get("competitionId"));
+  const competitionId = String(searchParams.get("competitionId") || "");
 
   const [selfSelectedOdds, setSelfSelectedOdds] = useState(0);
 
@@ -207,39 +210,14 @@ export const MarketRunnerContainer = ({
   };
 
   const calculateBetValues = useCallback(
-    (runner, marketId) => {
-      const filteredBets = placedBetsInThisMarket || [];
-
-      const fbOfThisRunner =
-        filteredBets?.filter(
-          (fb) =>
-            fb.selectionId.toString() === runner.selectionId.toString() &&
-            eventId.toString() === fb.matchId.toString() &&
-            fb.marketId === marketId,
-        ) || [];
-
-      const fbOfOtherRunners =
-        filteredBets?.filter(
-          (fb) =>
-            fb.selectionId.toString() !== runner.selectionId.toString() &&
-            eventId.toString() === fb.matchId.toString() &&
-            fb.marketId === marketId,
-        ) || [];
-
-      let placedBetCalculation =
-        fbOfThisRunner.reduce(
-          (acc, fbr) =>
-            acc + (fbr.type === "Back" ? fbr.favourMargin : -fbr.againstMargin),
-          0,
-        ) +
-        fbOfOtherRunners.reduce(
-          (acc, fbor) =>
-            acc +
-            (fbor.type === "Back" ? -fbor.againstMargin : fbor.favourMargin),
-          0,
-        );
-
-      return placedBetCalculation;
+    (runnerItem, targetMarketId) => {
+      return calculateMarketRunnerPnl(
+        placedBetsInThisMarket,
+        runnerItem?.selectionId,
+        eventId,
+        targetMarketId,
+        true,
+      );
     },
     [placedBetsInThisMarket, eventId],
   );

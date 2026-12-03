@@ -14,6 +14,7 @@ import { IoInformationCircleOutline } from "react-icons/io5";
 
 import { sportsMapping } from "./MatchDetailsBanner"; // adjust path if needed
 import PlaceBet from "../../../components/PlaceBet";
+import { calculateMarketRunnerPnl } from "../../../../utils/auraAdapter";
 
 export function formatToKOrM(value) {
   if (isNaN(value)) return value;
@@ -25,9 +26,9 @@ export function formatToKOrM(value) {
 function MarketOdds({ activeMarketCategory }) {
   const [searchParams] = useSearchParams();
 
-  const eventId = Number(searchParams.get("eventId")) || 0;
+  const eventId = String(searchParams.get("eventId") || "");
   const sportId = Number(searchParams.get("eventType")) || 0;
-  const competitionId = Number(searchParams.get("competitionId")) || 0;
+  const competitionId = String(searchParams.get("competitionId") || "");
   const eventName = searchParams.get("eventName") || "";
 
   const marketoddsData = useSelector(
@@ -135,13 +136,15 @@ const MarketContainer = ({
   const [activeBet, setActiveBet] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const placedBets = useSelector((state) => state.account.bets || []);
+  const placedBets = useSelector((state) =>
+    state?.account?.bets?.length ? state.account.bets : state?.bets?.bets || [],
+  );
 
   const placedBetsInThisMarket = placedBets.filter(
     (pb) =>
-      pb?.marketId === marketId &&
-      pb?.market === marketName &&
-      pb?.event === eventName,
+      String(pb?.marketId || "") === String(marketId || "") &&
+      (!pb?.market || !marketName || pb.market === marketName) &&
+      (!pb?.event || !eventName || pb.event === eventName),
   );
 
   return (
@@ -319,78 +322,49 @@ useEffect(() => {
 }, [runner?.ex]);
 
   const calculateBetValues = useCallback(
-    (runner, marketId) => {
-      const filteredBets = placedBetsInThisMarket || [];
-
-      const fbOfThisRunner =
-        filteredBets?.filter(
-          (fb) =>
-            fb.selectionId.toString() === runner.selectionId.toString() &&
-            eventId.toString() === fb.eventId.toString() &&
-            fb.marketId === marketId,
-        ) || [];
-
-      const fbOfOtherRunners =
-        filteredBets?.filter(
-          (fb) =>
-            fb.selectionId.toString() !== runner.selectionId.toString() &&
-            eventId.toString() === fb.eventId.toString() &&
-            fb.marketId === marketId,
-        ) || [];
-
-      let placedBetCalculation =
-        fbOfThisRunner.reduce(
-          (acc, fbr) =>
-            acc +
-            (fbr.type === "Back"
-              ? Number(fbr.favourMargin)
-              : -Number(fbr.againstMargin)),
-          0,
-        ) +
-        fbOfOtherRunners.reduce(
-          (acc, fbor) =>
-            acc +
-            (fbor.type === "Back"
-              ? -Number(fbor.againstMargin)
-              : Number(fbor.favourMargin)),
-          0,
-        );
-
-      return Number(placedBetCalculation).toFixed(0);
+    (runnerItem, targetMarketId) => {
+      const val = calculateMarketRunnerPnl(
+        placedBetsInThisMarket,
+        runnerItem?.selectionId,
+        eventId,
+        targetMarketId,
+        false,
+      );
+      return Number(val).toFixed(0);
     },
     [placedBetsInThisMarket, eventId],
   );
 
   const placedBetCalculation = calculateBetValues(runner, marketId);
 
+  const numericPlacedCalc = Number(placedBetCalculation) || 0;
+
   let newCalc;
 
   if (activeBet) {
     if (
-      runner?.selectionId === activeBet?.selectionId &&
+      String(runner?.selectionId) === String(activeBet?.selectionId) &&
       activeBet.type === "Back"
     ) {
       newCalc = Number(activeBet.favourMargin).toFixed(0);
     } else if (
-      runner?.selectionId === activeBet?.selectionId &&
+      String(runner?.selectionId) === String(activeBet?.selectionId) &&
       activeBet.type === "Lay"
     ) {
       newCalc = Number(activeBet.againstMargin).toFixed(0);
     } else if (
-      runner?.selectionId !== activeBet?.selectionId &&
+      String(runner?.selectionId) !== String(activeBet?.selectionId) &&
       activeBet.type === "Back"
     ) {
       newCalc = Number(activeBet.againstMargin).toFixed(0);
     } else if (
-      runner?.selectionId !== activeBet?.selectionId &&
+      String(runner?.selectionId) !== String(activeBet?.selectionId) &&
       activeBet.type === "Lay"
     ) {
       newCalc = Number(activeBet.favourMargin).toFixed(0);
     }
   }
   if (newCalc == 0) newCalc = null;
-
-  console.log({ newCalc });
 
   return (
     <div className="relative z-10 w-full bg-[white]">
@@ -407,20 +381,24 @@ useEffect(() => {
           </p>
 
           <div className="flex flex-row items-center">
-            {placedBetsInThisMarket && placedBetsInThisMarket?.length > 0 && (
-              <p
-                className={`flex flex-row items-center text-[10px] font-semibold ${
-                  placedBetCalculation > 0 ? "text-green-600" : "text-red-500"
-                }`}
-              >
-                {" "}
-                <span>
+            {placedBetsInThisMarket &&
+              placedBetsInThisMarket?.length > 0 &&
+              numericPlacedCalc !== 0 && (
+                <p
+                  className={`flex flex-row items-center text-[10px] font-semibold ${
+                    numericPlacedCalc > 0 ? "text-green-600" : "text-red-500"
+                  }`}
+                >
                   {" "}
-                  <ImArrowRight className="mr-1" />{" "}
-                </span>{" "}
-                {Math.abs(Number(placedBetCalculation))}{" "}
-              </p>
-            )}
+                  <span>
+                    {" "}
+                    <ImArrowRight className="mr-1" />{" "}
+                  </span>{" "}
+                  {numericPlacedCalc < 0
+                    ? `-${Math.abs(numericPlacedCalc)}`
+                    : Math.abs(numericPlacedCalc)}{" "}
+                </p>
+              )}
             {newCalc ? (
               <p
                 className={`flex flex-row items-center text-[10px] font-semibold ${

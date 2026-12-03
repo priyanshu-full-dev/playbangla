@@ -257,8 +257,8 @@ const FancyTabPane = ({ selectedFancyFilterTab }) => {
   const dispatch = useDispatch();
   const [searchParams] = useSearchParams();
   const sportId = Number(searchParams.get("eventType"));
-  const competitionId = Number(searchParams.get("competitionId"));
-  const matchId = Number(searchParams.get("eventId"));
+  const competitionId = String(searchParams.get("competitionId") || "");
+  const matchId = String(searchParams.get("eventId") || "");
 
   const [selfSelectedOdds, setSelfSelectedOdds] = useState(0);
   const [selfSelectedSize, setSelfSelectedSize] = useState(0);
@@ -266,7 +266,7 @@ const FancyTabPane = ({ selectedFancyFilterTab }) => {
 
   const filteredBets = bets?.filter(
     (bet) =>
-      bet.matchId.toString() === matchId.toString() &&
+      String(bet.matchId ?? bet.eventId ?? "") === matchId &&
       bet.markettype === "Fancy",
   );
 
@@ -539,11 +539,11 @@ const SportsbookMarketContainer = ({
   const [showMarket, setShowMarket] = useState(true);
   const [activeBet, setActiveBet] = useState(null);
   const [searchParams] = useSearchParams();
-  const eventId = Number(searchParams.get("eventId"));
+  const eventId = String(searchParams.get("eventId") || "");
   const sportId = Number(searchParams.get("eventType"));
 
   const eventName = searchParams.get("eventName");
-  const competitionId = Number(searchParams.get("competitionId"));
+  const competitionId = String(searchParams.get("competitionId") || "");
 
   const placedBets = useSelector((state) => state.account.bets);
   const placedBetsInThisMarket = placedBets.filter(
@@ -607,8 +607,8 @@ export const MarketRunnerContainer = ({
   const dispatch = useDispatch();
   const [searchParams] = useSearchParams();
   const sportId = Number(searchParams.get("eventType"));
-  const eventId = Number(searchParams.get("eventId"));
-  const competitionId = Number(searchParams.get("competitionId"));
+  const eventId = String(searchParams.get("eventId") || "");
+  const competitionId = String(searchParams.get("competitionId") || "");
 
   const [selfSelectedOdds, setSelfSelectedOdds] = useState(0);
 
