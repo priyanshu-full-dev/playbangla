@@ -2,6 +2,7 @@ import { NavLink, useParams } from "react-router-dom";
 import { t } from "../../utils/language";
 
 const getTabs = () => [
+  { type: "all", label: t("All", "সব") },
   { type: "inplay", label: t("In-Play", "লাইভ") },
   { type: "today", label: t("Today", "আজ") },
   { type: "tomorrow", label: t("Tomorrow", "আগামীকাল") },

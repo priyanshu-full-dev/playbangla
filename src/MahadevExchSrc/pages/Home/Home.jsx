@@ -152,34 +152,22 @@ const Home = () => {
     return Array.from(merged.values());
   }, [casinoApiData]);
 
-  const casinoCategories = useMemo(
-    () => [
-      {
-        id: "all",
-        label: t("All", "সব"),
-        games: [
-          ...UNIVERSE_ORIGINAL_GAMES,
-          ...nexorngGames,
-          ...universeLiveGames,
-        ],
-      },
-      {
-        id: "universe-original",
-        label: t("Universe Original", "ইউনিভার্স অরিজিনাল"),
-        games: UNIVERSE_ORIGINAL_GAMES,
-      },
-      {
-        id: "nexorng",
-        label: t("Nexorng Casino", "নেক্সরং ক্যাসিনো"),
-        games: nexorngGames,
-      },
-      {
-        id: "universe-live",
-        label: t("Universe Live", "ইউনিভার্স লাইভ"),
-        games: universeLiveGames,
-      },
-    ],
-    [nexorngGames, universeLiveGames],
+  const crashNexorngGames = useMemo(
+    () => nexorngGames.filter((g) => g.groupEventName === "Crash"),
+    [nexorngGames],
+  );
+
+  const arcadeNexorngGames = useMemo(
+    () => nexorngGames.filter((g) => g.groupEventName === "Arcade"),
+    [nexorngGames],
+  );
+
+  const cardDiceNexorngGames = useMemo(
+    () =>
+      nexorngGames.filter((g) =>
+        ["Cards", "Roulette", "Dice"].includes(g.groupEventName),
+      ),
+    [nexorngGames],
   );
 
   /* ---------------- UI ---------------- */
@@ -193,12 +181,36 @@ const Home = () => {
       <CategoryGrid />
       <WhatsAppFloat />
 
+      <TrendingSection
+        title={t("Crash Games", "ক্র্যাশ গেমস")}
+        id="nexorng-crash"
+        games={crashNexorngGames}
+      />
+
+      <TrendingSection
+        title={t("Universe Original", "ইউনিভার্স অরিজিনাল")}
+        id="universe-original"
+        games={UNIVERSE_ORIGINAL_GAMES}
+      />
+
       <MatchLive />
 
       <TrendingSection
-        title={t("Casino Games", "ক্যাসিনো গেমস")}
-        id="home-casino"
-        categories={casinoCategories}
+        title={t("Universe Live", "ইউনিভার্স লাইভ")}
+        id="universe-live"
+        games={universeLiveGames}
+      />
+
+      <TrendingSection
+        title={t("Arcade Games", "আর্কেড গেমস")}
+        id="nexorng-arcade"
+        games={arcadeNexorngGames}
+      />
+
+      <TrendingSection
+        title={t("Cards, Roulette & Dice", "কার্ডস ও ডাইস")}
+        id="nexorng-cards"
+        games={cardDiceNexorngGames}
       />
     </div>
   );

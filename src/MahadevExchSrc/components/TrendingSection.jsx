@@ -1,5 +1,12 @@
 /* eslint-disable react/prop-types */
-import { useEffect, useState } from "react";
+import { Swiper, SwiperSlide } from "swiper/react";
+import { Navigation } from "swiper/modules";
+import { useState } from "react";
+
+import { FaCaretRight, FaCaretLeft } from "react-icons/fa";
+
+import "swiper/css";
+import "swiper/css/navigation";
 
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
@@ -24,8 +31,8 @@ import {
 
 const CardSkeleton = () => {
   return (
-    <div className="flex flex-col w-full animate-pulse">
-      <div className="rounded-[10px] overflow-hidden w-full aspect-[3/4] bg-[#2a2a2a]" />
+    <div className="flex flex-col w-[126px] animate-pulse">
+      <div className="rounded-[10px] overflow-hidden w-[126px] h-[168px] bg-[#2a2a2a]" />
       <div className="h-[10px] bg-[#2a2a2a] mt-2 rounded w-[70%] mx-auto" />
     </div>
   );
@@ -35,29 +42,9 @@ const CardSkeleton = () => {
    MAIN COMPONENT
 ========================= */
 
-const TrendingSection = ({
-  title,
-  id,
-  games = [],
-  categories = [],
-}) => {
-  const hasCategories = Array.isArray(categories) && categories.length > 0;
-  const [activeCategory, setActiveCategory] = useState(
-    hasCategories ? categories[0].id : "all",
-  );
-
-  useEffect(() => {
-    if (
-      hasCategories &&
-      !categories.some((cat) => cat.id === activeCategory)
-    ) {
-      setActiveCategory(categories[0].id);
-    }
-  }, [hasCategories, categories, activeCategory]);
-
-  const activeGames = hasCategories
-    ? categories.find((cat) => cat.id === activeCategory)?.games || []
-    : games;
+const TrendingSection = ({ title, id, games = [] }) => {
+  const [isBeginning, setIsBeginning] = useState(true);
+  const [isEnd, setIsEnd] = useState(false);
 
   const { permissionList } = useSelector((state) => state.casinoPermission);
 
@@ -197,55 +184,71 @@ const TrendingSection = ({
   };
 
   return (
-    <section id={id} className="px-3 mt-4 pb-4">
-      {/* HEADER + CATEGORY TABS */}
-      <div className="flex flex-col gap-3 mb-4">
-        {title && (
-          <div className="flex justify-between items-center">
-            <h2 className="text-white text-[14px] font-semibold uppercase tracking-wide">
-              {title}
-            </h2>
-            <span className="text-[11px] text-gray-400 font-medium">
-              {activeGames.length} Games
-            </span>
-          </div>
-        )}
+    <div className="px-3 mt-4 pb-3">
+      {/* HEADER */}
 
-        {hasCategories && (
-          <div className="flex flex-wrap gap-2">
-            {categories.map((cat) => {
-              const isActive = activeCategory === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setActiveCategory(cat.id)}
-                  className={`px-3 py-1.5 rounded-lg text-[12px] font-semibold transition-all cursor-pointer border ${
-                    isActive
-                      ? "bg-[#00723B] text-white border-[#00994f] shadow-sm"
-                      : "bg-[#262626] text-gray-300 border-[#363636] hover:bg-[#303030] hover:text-white"
-                  }`}
-                >
-                  {cat.label}
-                  <span
-                    className={`ml-1.5 text-[10px] ${
-                      isActive ? "text-emerald-100" : "text-gray-400"
-                    }`}
-                  >
-                    ({cat.games?.length || 0})
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        )}
+      <div className="flex justify-between items-center mb-4">
+        <h2 className="text-white text-[14px] font-semibold uppercase">
+          {title}
+        </h2>
+
+        <div className="flex gap-2">
+          {/* PREV */}
+
+          <button
+            className={`trending-prev-${id} w-[25.5px] h-[25.5px] rounded-[5px] flex items-center justify-center
+            ${
+              isBeginning
+                ? "bg-[#2a2a2a] text-gray-500 cursor-not-allowed"
+                : "bg-[#3a3a3a] text-white"
+            }`}
+            disabled={isBeginning}
+          >
+            <FaCaretLeft size={18} />
+          </button>
+
+          {/* NEXT */}
+
+          <button
+            className={`trending-next-${id} w-[25.5px] h-[25.5px] rounded-[5px] flex items-center justify-center
+            ${
+              isEnd
+                ? "bg-[#2a2a2a] text-gray-500 cursor-not-allowed"
+                : "bg-[#3a3a3a] text-white"
+            }`}
+            disabled={isEnd}
+          >
+            <FaCaretRight size={18} />
+          </button>
+        </div>
       </div>
 
-      {/* VERTICAL RESPONSIVE GRID (NO HORIZONTAL SCROLL) */}
-      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5">
-        {activeGames.length === 0
-          ? Array.from({ length: 6 }).map((_, i) => <CardSkeleton key={i} />)
-          : activeGames.map((game, i) => {
+      {/* SLIDER */}
+
+      <Swiper
+        modules={[Navigation]}
+        navigation={{
+          nextEl: `.trending-next-${id}`,
+          prevEl: `.trending-prev-${id}`,
+        }}
+        spaceBetween={8}
+        slidesPerView="auto"
+        onSlideChange={(swiper) => {
+          setIsBeginning(swiper.isBeginning);
+          setIsEnd(swiper.isEnd);
+        }}
+        onInit={(swiper) => {
+          setIsBeginning(swiper.isBeginning);
+          setIsEnd(swiper.isEnd);
+        }}
+      >
+        {games.length === 0
+          ? Array.from({ length: 6 }).map((_, i) => (
+              <SwiperSlide key={i} className="!w-[126px]">
+                <CardSkeleton />
+              </SwiperSlide>
+            ))
+          : games.map((game, i) => {
               const gameId = resolveGameId(game);
               const gameImg = resolveGameImage(game);
 
@@ -259,36 +262,37 @@ const TrendingSection = ({
               if (isGameLocked) return null;
 
               return (
-                <div
-                  key={`${game._id || gameId || i}-${i}`}
-                  onMouseEnter={() => {
-                    if (gameId.startsWith("99.") || gameId.startsWith("88.")) {
-                      prefetchDiamondCasinoOdds(gameId);
-                    }
-                  }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handlePlayClick(game);
-                  }}
-                  className="flex flex-col w-full cursor-pointer group"
-                >
-                  <div className="relative rounded-[10px] overflow-hidden w-full aspect-[3/4] bg-[#2a2a2a]">
-                    <img
-                      src={gameImg}
-                      alt={game.name || game.eventName || "Casino Game"}
-                      loading="lazy"
-                      className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
-                    />
-                  </div>
+                <SwiperSlide key={game._id || gameId || i} className="!w-[126px]">
+                  <div
+                    onMouseEnter={() => {
+                      if (gameId.startsWith("99.") || gameId.startsWith("88.")) {
+                        prefetchDiamondCasinoOdds(gameId);
+                      }
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handlePlayClick(game);
+                    }}
+                    className="flex flex-col w-[126px] cursor-pointer"
+                  >
+                    <div className="relative rounded-[10px] overflow-hidden w-[126px] h-[168px] bg-[#2a2a2a]">
+                      <img
+                        src={gameImg}
+                        alt={game.name || game.eventName || "Casino Game"}
+                        loading="lazy"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
 
-                  <p className="text-center text-[11px] text-gray-200 font-semibold mt-1.5 truncate px-0.5">
-                    {game.name || game.eventName}
-                  </p>
-                </div>
+                    <p className="text-center text-[10px] text-gray-300 font-semibold mt-2 truncate">
+                      {game.name || game.eventName}
+                    </p>
+                  </div>
+                </SwiperSlide>
               );
             })}
-      </div>
-    </section>
+      </Swiper>
+    </div>
   );
 };
 

@@ -382,10 +382,7 @@ export const filterAndSortSportMatches = (
       const isInPlay = Boolean(
         match?.inPlay || match?.matchOdds?.some((odds) => odds?.inplay),
       );
-      if (isSportsbook && (!type || type === "all")) {
-        return true;
-      }
-      if (type === "all") {
+      if (isSportsbook || !type || type === "all") {
         return true;
       }
       if (type === "inplay") {
