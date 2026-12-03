@@ -162,15 +162,76 @@ function FancyOdds({ f, s }) {
   const eventId = searchParams.get("eventId");
   const legueId = searchParams.get("competitionId");
   const matchId = searchParams.get("matchId") || eventId;
+  const auraSportsbook = useSelector(
+    (state) => state?.auraMatches?.oddsCache?.[String(matchId || "")]?.sportsbook,
+  );
+
+  useEffect(() => {
+    if (Array.isArray(auraSportsbook) && auraSportsbook.length > 0) {
+      const normalizedAuraSb = auraSportsbook.map((m) => {
+        const runnersMap =
+          m?.runnersData && typeof m.runnersData === "object" ? m.runnersData : {};
+        const rawRunners = Array.isArray(m?.oddsData?.runners)
+          ? m.oddsData.runners
+          : Array.isArray(m?.runners)
+            ? m.runners
+            : [];
+        return {
+          ...m,
+          marketName: m?.marketName || "Sportsbook",
+          marketId: m?.marketId || m?.id || "",
+          status: m?.oddsData?.status || m?.status || "OPEN",
+          runners: rawRunners.map((r, idx) => {
+            const rid = r?.runnerId ?? r?.selectionId ?? idx + 1;
+            const backPrices = Array.isArray(r?.backPrices)
+              ? r.backPrices
+              : Array.isArray(r?.ex?.availableToBack)
+                ? r.ex.availableToBack
+                : Array.isArray(r?.price?.back)
+                  ? r.price.back
+                  : [];
+            return {
+              ...r,
+              runnerId: rid,
+              runnerName:
+                r?.runnerName ||
+                runnersMap?.[String(rid)] ||
+                runnersMap?.[rid] ||
+                r?.name ||
+                "",
+              status: r?.status || "ACTIVE",
+              backPrices,
+            };
+          }),
+        };
+      });
+      setSbOdds(normalizedAuraSb);
+    }
+  }, [auraSportsbook]);
 
   useEffect(() => {
     let intervalId;
 
+    const cleanCompetitionId = String(legueId ?? "").trim();
+    const cleanMatchId = String(matchId ?? "").trim();
+    const hasValidCompetitionId =
+      cleanCompetitionId !== "" &&
+      cleanCompetitionId !== "undefined" &&
+      cleanCompetitionId !== "null";
+    const hasValidMatchId =
+      cleanMatchId !== "" &&
+      cleanMatchId !== "undefined" &&
+      cleanMatchId !== "null";
+
+    if (s !== "true" || selectedMarketTab !== "s" || !hasValidCompetitionId || !hasValidMatchId) {
+      return undefined;
+    }
+
     const fetchData = async () => {
       try {
-        const res = await getSportsBook(legueId, matchId);
+        const res = await getSportsBook(cleanCompetitionId, cleanMatchId);
 
-        if (res.success) {
+        if (res.success && res?.data?.data?.markets?.matchOdds) {
           const markets = res.data.data.markets.matchOdds || [];
           setSbOdds(markets);
         }
@@ -180,12 +241,10 @@ function FancyOdds({ f, s }) {
     };
 
     fetchData();
-    if (selectedMarketTab === "s" && s === "true") {
-      intervalId = setInterval(fetchData, 4000);
-    }
+    intervalId = setInterval(fetchData, 4000);
 
     return () => clearInterval(intervalId);
-  }, [legueId, matchId, selectedMarketTab]);
+  }, [legueId, matchId, selectedMarketTab, s]);
 
   useEffect(() => {
     const categoryMap = {};

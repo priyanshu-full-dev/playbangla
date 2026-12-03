@@ -1,4 +1,6 @@
 import { io } from 'socket.io-client';
+import { baseUrl } from '../../api/axios';
+import { decryptPayload } from '../../utils/cryptoUtil';
 
 const trimSlash = (value) => String(value || '').trim().replace(/\/+$/, '');
 
@@ -38,9 +40,14 @@ export function getAsianExchangeApiBaseUrl() {
 
   const configured =
     import.meta.env?.VITE_ASIANEXCHANGE_API_URL ||
+    (import.meta.env?.PROD
+      ? import.meta.env?.VITE_API_BASE_URL_PROD
+      : import.meta.env?.VITE_API_BASE_URL_DEV) ||
+    import.meta.env?.VITE_API_BASE_URL_PROD ||
     import.meta.env?.VITE_API_BASE_URL ||
     import.meta.env?.VITE_API_URL ||
-    import.meta.env?.VITE_BASE_URL;
+    import.meta.env?.VITE_BASE_URL ||
+    baseUrl;
 
   if (configured) return trimSlash(configured).replace(/\/api$/i, '');
   if (typeof window !== 'undefined') return trimSlash(window.location.origin);
@@ -179,19 +186,49 @@ class ApiService {
     }
 
     try {
+      const headers = {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        Authorization: `Bearer ${token}`,
+        x_panel_type: 'user',
+        X_Panel_Type: 'user',
+      };
+      try {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          const siteObj = JSON.parse(window.localStorage.getItem('siteDetails') || '{}');
+          const domainId =
+            siteObj?.domainDetails?._id ||
+            siteObj?.siteDetails?.domainDetails?._id ||
+            siteObj?.domain;
+          const admindomainId =
+            siteObj?.admindomainName?._id ||
+            siteObj?.siteDetails?.admindomainName?._id ||
+            siteObj?.ownerDomainId;
+          if (domainId) headers.Domainid = domainId;
+          if (admindomainId) headers.admindomainId = admindomainId;
+        }
+      } catch {
+        // ignore storage errors
+      }
+
       const response = await fetch(`${apiBase}/api/v1/vimaan/launch`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          Authorization: `Bearer ${token}`,
-          x_panel_type: 'user',
-        },
+        headers,
         credentials: 'include',
         body: JSON.stringify({}),
       });
 
-      const result = await response.json().catch(() => ({}));
+      let result = await response.json().catch(() => ({}));
+      const encData = result?._data || result?.data?._data;
+      if (typeof encData === 'string') {
+        try {
+          const dec = await decryptPayload(encData);
+          const parsed = JSON.parse(dec);
+          result = result?._data ? parsed : { ...result, data: parsed };
+        } catch {
+          // ignore decryption errors
+        }
+      }
       if (!response.ok || !result?.success) {
         if (isDemo) return `demo_launch_${Date.now()}`;
         throw new Error(
@@ -233,14 +270,7 @@ async initSession(_customPlayerId = null, _customInitialCredits = null, authToke
     }
 
     // Get AsianExchange JWT from the argument or your existing auth storage.
-    let bearerToken = authToken
-
-  
-
-    // Remove "Bearer " prefix if already present.
-    if (bearerToken) {
-      bearerToken = bearerToken.replace(/^Bearer\s+/i, '').trim();
-    }
+    let bearerToken = getStoredAsianExchangeToken(authToken);
 
     if (!bearerToken) {
       throw new Error('AsianExchange authentication token is missing.');

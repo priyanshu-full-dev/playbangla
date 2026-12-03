@@ -112,9 +112,11 @@ export default function AviatorCanvas() {
     // Flowing axis dots offsets for >= 2.0x
     bottomDotsOffset: 0,
     leftDotsOffset: 0,
-    // Preloaded plane frames
+    // Preloaded plane frames and fallback sprite
     planeFrames: [],
     planesLoaded: false,
+    fallbackPlane: null,
+    fallbackPlaneLoaded: false,
     circleImg: null,
     circleLoaded: false,
     cruiseCycle: 0,
@@ -130,7 +132,7 @@ export default function AviatorCanvas() {
     crashTime: 0,
   });
 
-  // Preload clean plane frames and circle animation
+  // Preload clean plane frames and fallback airplane sprite
   useEffect(() => {
     let loadedCount = 0;
     const frameSources = ["/plane_f0.png", "/plane_f1.png", "/plane_f2.png"];
@@ -146,6 +148,13 @@ export default function AviatorCanvas() {
       };
       return img;
     });
+
+    const fallbackPlane = new Image();
+    fallbackPlane.src = "/images/airplane.png";
+    fallbackPlane.onload = () => {
+      animRef.current.fallbackPlane = fallbackPlane;
+      animRef.current.fallbackPlaneLoaded = true;
+    };
 
     const circle = new Image();
     circle.src = "/circleanimation.svg";
@@ -437,6 +446,8 @@ export default function AviatorCanvas() {
       if (scale !== 1.0) ctx.scale(scale, scale);
 
       const frames = animRef.current.planeFrames;
+      const destW = 94;
+      const destH = Math.round(destW * (76 / 148)); // ~48px
 
       if (animRef.current.planesLoaded && frames.length === 3) {
         // Propeller spin: cycles frames 0, 1, 2 at 16 FPS while body remains 100% static
@@ -444,9 +455,6 @@ export default function AviatorCanvas() {
           ? Math.floor((animRef.current.time * 16) % 3)
           : 0;
         const currentFrame = frames[frameIndex];
-
-        const destW = 94;
-        const destH = Math.round(destW * (76 / 148)); // ~48px
 
         ctx.shadowColor = "rgba(229, 5, 57, 0.75)";
         ctx.shadowBlur = 12;
@@ -458,6 +466,35 @@ export default function AviatorCanvas() {
           destW,
           destH,
         );
+      } else if (
+        animRef.current.fallbackPlaneLoaded &&
+        animRef.current.fallbackPlane
+      ) {
+        ctx.shadowColor = "rgba(229, 5, 57, 0.75)";
+        ctx.shadowBlur = 12;
+        ctx.drawImage(
+          animRef.current.fallbackPlane,
+          -Math.round(destW / 2),
+          -Math.round(destH / 2),
+          destW,
+          destH,
+        );
+      } else {
+        // Vector silhouette fallback so plane stays visible even before image load
+        ctx.shadowColor = "rgba(229, 5, 57, 0.8)";
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = "#e50539";
+        ctx.beginPath();
+        ctx.moveTo(34, 0);
+        ctx.lineTo(-22, -16);
+        ctx.lineTo(-10, -3);
+        ctx.lineTo(-32, -8);
+        ctx.lineTo(-26, 0);
+        ctx.lineTo(-32, 10);
+        ctx.lineTo(-10, 4);
+        ctx.lineTo(-22, 16);
+        ctx.closePath();
+        ctx.fill();
       }
       ctx.restore();
     };
@@ -821,13 +858,42 @@ export default function AviatorCanvas() {
               transition={{ duration: 0.15 }}
               className="flex flex-col items-center justify-center text-center max-w-[340px] px-4"
             >
-              {/* Spinning Official Loading Icon */}
+              {/* Spinning Official Loading Icon (inline SVG so it never breaks) */}
               <div className="relative mb-3.5">
-                <img
-                  src="/loading-animation.svg"
-                  alt="Loading"
+                <svg
+                  viewBox="0 0 64 64"
                   className="w-16 h-16 propeller-spin drop-shadow-[0_0_15px_rgba(229,5,57,0.7)]"
-                />
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                  aria-label="Loading"
+                >
+                  <circle
+                    cx="32"
+                    cy="32"
+                    r="28"
+                    stroke="#e50539"
+                    strokeWidth="2.5"
+                    strokeDasharray="10 8"
+                    strokeOpacity="0.65"
+                  />
+                  <path
+                    d="M32 6C35.5 6 37 18 35 28H29C27 18 28.5 6 32 6Z"
+                    fill="#e50539"
+                  />
+                  <path
+                    d="M32 58C28.5 58 27 46 29 36H35C37 46 35.5 58 32 58Z"
+                    fill="#e50539"
+                  />
+                  <path
+                    d="M6 32C6 28.5 18 27 28 29V35C18 37 6 35.5 6 32Z"
+                    fill="#e50539"
+                  />
+                  <path
+                    d="M58 32C58 35.5 46 37 36 35V29C46 27 58 28.5 58 32Z"
+                    fill="#e50539"
+                  />
+                  <circle cx="32" cy="32" r="5" fill="#ffffff" />
+                </svg>
               </div>
 
               {/* Title */}

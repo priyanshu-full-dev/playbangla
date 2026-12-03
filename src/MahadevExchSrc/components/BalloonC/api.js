@@ -2,6 +2,7 @@ import {
   getBackendUrl,
   getAsianExchangeApiBaseUrl,
 } from '../../services/apiService'
+import { decryptPayload } from '../../../utils/cryptoUtil'
 
 export { getBackendUrl, getAsianExchangeApiBaseUrl }
 
@@ -122,7 +123,17 @@ async function requestBalloonLaunchToken(bearerToken) {
     credentials: 'include',
     body: JSON.stringify({ gameId: 'balloon' }),
   })
-  const result = await response.json().catch(() => ({}))
+  let result = await response.json().catch(() => ({}))
+  const encData = result?._data || result?.data?._data
+  if (typeof encData === 'string') {
+    try {
+      const dec = await decryptPayload(encData)
+      const parsed = JSON.parse(dec)
+      result = result?._data ? parsed : { ...result, data: parsed }
+    } catch {
+      // ignore decryption errors
+    }
+  }
   if (!response.ok || !result?.success) {
     throw new Error(
       result?.message || result?.error || `Balloon launch failed (${response.status})`
@@ -190,7 +201,17 @@ export async function initBalloonSession({ isLoggedIn = false, isDemoUser = fals
       },
       body: JSON.stringify({ token: launchToken }),
     })
-    const result = await response.json().catch(() => ({}))
+    let result = await response.json().catch(() => ({}))
+  const encData = result?._data || result?.data?._data
+  if (typeof encData === 'string') {
+    try {
+      const dec = await decryptPayload(encData)
+      const parsed = JSON.parse(dec)
+      result = result?._data ? parsed : { ...result, data: parsed }
+    } catch {
+      // ignore decryption errors
+    }
+  }
     if (!response.ok || !result?.success || !result?.data?.sessionToken) {
       throw new Error(
         result?.message || result?.error || `Session exchange failed (${response.status})`

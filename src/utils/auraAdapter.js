@@ -50,7 +50,14 @@ export const normalizeRunner = (runner = {}, runnersDataMap = {}, index = 0) => 
 
 export const normalizeAuraEvent = (event = {}, sportName = "") => {
   const exEventId = event?.exEventId || event?.eventId || event?.id || "";
-  const legueId = event?.legueId || event?.competitionId || "";
+  const legueId =
+    event?.legueId ||
+    event?.competitionId ||
+    event?.leagueId ||
+    event?.seriesId ||
+    event?.tournamentId ||
+    event?.competition?.id ||
+    "";
   const runnersDataMap =
     event?.runnersData && typeof event.runnersData === "object"
       ? event.runnersData
