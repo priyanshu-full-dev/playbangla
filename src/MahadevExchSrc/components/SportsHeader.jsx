@@ -48,7 +48,7 @@ const SportsHeader = () => {
   const getRoute = (sport) => {
     if (sport.name === "horse") return "/horseRacing";
     if (sport.name === "greyhound") return "/greyhoundRacing";
-    return `/sports/${sport.name}/tomorrow?sportsbook`;
+    return `/sports/${sport.name}/all?sportsbook`;
   };
 
   return (

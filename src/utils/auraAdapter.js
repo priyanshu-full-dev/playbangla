@@ -363,3 +363,51 @@ export const getOrderedMatchOddsRunners = (runners = [], eventName = "") => {
 
   return [teamRunners[0] || null, drawRunner, teamRunners[1] || null];
 };
+
+export const filterAndSortSportMatches = (
+  matchesList = [],
+  type = "all",
+  isSportsbook = false,
+) => {
+  if (!Array.isArray(matchesList)) return [];
+
+  const today = new Date();
+  const tomorrow = new Date();
+  tomorrow.setDate(today.getDate() + 1);
+  const todayStr = today.toDateString();
+  const tomorrowStr = tomorrow.toDateString();
+
+  return matchesList
+    .filter((match) => {
+      const isInPlay = Boolean(
+        match?.inPlay || match?.matchOdds?.some((odds) => odds?.inplay),
+      );
+      if (isSportsbook && (!type || type === "all")) {
+        return true;
+      }
+      if (type === "all") {
+        return true;
+      }
+      if (type === "inplay") {
+        return isInPlay;
+      }
+      const matchDate = new Date(match?.openDate || match?.eventTime);
+      const validDate = !Number.isNaN(matchDate.getTime());
+      if (type === "today") {
+        return isInPlay || (validDate && matchDate.toDateString() === todayStr);
+      }
+      if (type === "tomorrow") {
+        return validDate && matchDate.toDateString() === tomorrowStr;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      const aInPlay = Boolean(
+        a?.inPlay || a?.matchOdds?.some((odds) => odds?.inplay),
+      );
+      const bInPlay = Boolean(
+        b?.inPlay || b?.matchOdds?.some((odds) => odds?.inplay),
+      );
+      return Number(bInPlay) - Number(aInPlay);
+    });
+};

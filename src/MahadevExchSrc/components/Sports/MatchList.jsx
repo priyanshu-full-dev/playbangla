@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, Fragment } from "react";
-import { useNavigate, useLocation, useParams } from "react-router-dom";
+import { useNavigate, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import {
   setMarketName,
@@ -13,6 +13,7 @@ import { MdOutlineAlarmOn } from "react-icons/md";
 import LiveIocn from "../../../../public/SportsIcon/LiveIocn";
 import { prefetchAuraOddsData } from "../../../socketClient";
 import {
+  filterAndSortSportMatches,
   getOrderedMatchOddsRunners,
   getSafeOddsPrice,
   normalizeAuraOddsPayload,
@@ -39,6 +40,8 @@ export default function MatchList({ matches }) {
   const oddsCache = useSelector((state) => state?.auraMatches?.oddsCache || {});
 
   const { type } = useParams();
+  const [searchParams] = useSearchParams();
+  const isSportsbook = searchParams.has("sportsbook");
 
   const [pinnedMatches, setPinnedMatches] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -121,39 +124,11 @@ export default function MatchList({ matches }) {
     setPrevOdds(newOdds);
   }, [matches, oddsCache]);
 
-  const filteredMatches = matches?.data
-    ?.filter((match) => {
-      const isInPlay = match?.matchOdds?.some((odds) => odds?.inplay);
-
-      const matchDate = new Date(match?.openDate);
-      const today = new Date();
-
-      const isToday = matchDate.toDateString() === today.toDateString();
-
-      const tomorrow = new Date();
-      tomorrow.setDate(today.getDate() + 1);
-
-      const isTomorrow = matchDate.toDateString() === tomorrow.toDateString();
-
-      if (type === "inplay") {
-        return isInPlay;
-      }
-
-      if (type === "today") {
-        return isToday;
-      }
-
-      if (type === "tomorrow") {
-        return isTomorrow;
-      }
-
-      return true;
-    })
-    ?.sort((a, b) => {
-      const aInPlay = a?.matchOdds?.some((odds) => odds?.inplay);
-      const bInPlay = b?.matchOdds?.some((odds) => odds?.inplay);
-      return bInPlay - aInPlay;
-    });
+  const filteredMatches = filterAndSortSportMatches(
+    matches?.data,
+    type,
+    isSportsbook,
+  );
 
   if (isLoading) return <MatchSkeleton />;
 
@@ -181,8 +156,6 @@ export default function MatchList({ matches }) {
           (r) => getSafeOddsPrice(r, "back") || getSafeOddsPrice(r, "lay"),
         );
         const filteredOdds = cachedHasPrice ? cachedMatchOdds : baseOdds;
-
-        if (e?.marketName !== "Match Odds") return null;
 
         const orderedRunners = getOrderedMatchOddsRunners(
           filteredOdds?.runners,

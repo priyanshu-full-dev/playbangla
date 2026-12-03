@@ -7,6 +7,7 @@ import { SelectUserLockApplications } from "../../../utils/helper/commonSelector
 import MatchList from "../../components/Sports/MatchList";
 import SportsHeader from "../../components/SportsHeader";
 import { t } from "../../utils/language";
+import { filterAndSortSportMatches } from "../../../utils/auraAdapter";
 
 const SportsPage = () => {
   const { sport, type } = useParams();
@@ -50,25 +51,11 @@ const SportsPage = () => {
 
   const currentMatches = sportMatches?.[sport];
 
-  const filteredMatches = currentMatches?.data?.filter((match) => {
-    const isInPlay = match?.matchOdds?.some((odds) => odds?.inplay);
-
-    const matchDate = new Date(match?.openDate);
-    const today = new Date();
-
-    const isToday = matchDate.toDateString() === today.toDateString();
-
-    const tomorrow = new Date();
-    tomorrow.setDate(today.getDate() + 1);
-
-    const isTomorrow = matchDate.toDateString() === tomorrow.toDateString();
-
-    if (type === "inplay") return isInPlay;
-    if (type === "today") return isToday;
-    if (type === "tomorrow") return isTomorrow;
-
-    return true;
-  });
+  const filteredMatches = filterAndSortSportMatches(
+    currentMatches?.data,
+    type,
+    isSportsbook,
+  );
 
   const sportMap = {
     cricket: t("Cricket", "ক্রিকেট"),
