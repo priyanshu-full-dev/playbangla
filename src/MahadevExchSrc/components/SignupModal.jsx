@@ -95,14 +95,18 @@ const SignupModal = ({ onClose }) => {
   useEffect(() => {
     const fetchSiteDetails = async () => {
       try {
+        const cleanHost = window.location.host.replace(/^www\./i, "");
+        const isLocalOrPreview =
+          cleanHost.includes("localhost") ||
+          cleanHost.includes("127.0.0.1") ||
+          cleanHost.endsWith(".vercel.app");
         const envDomain = import.meta.env.VITE_SITE_DOMAIN;
         const domainName =
-          envDomain ||
-          (window.location.host.includes("localhost") ||
-          window.location.host.includes("127.0.0.1") ||
-          window.location.host.endsWith(".vercel.app")
-            ? "asianexchange.club"
-            : window.location.host);
+          !isLocalOrPreview && cleanHost
+            ? cleanHost
+            : envDomain && envDomain !== "asianexchange.club"
+              ? envDomain
+              : "jalwa.biz";
         const response = await getSitesByDomain(domainName);
         const rawSite = response?.data || {};
         const fetchedDetails = rawSite?.siteDetails || rawSite;
