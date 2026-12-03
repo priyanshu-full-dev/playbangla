@@ -189,6 +189,13 @@ export default function MatchList({ matches }) {
             }
             onClick={() => {
               const targetEventId = e?.exEventId || e?.eventId;
+              if (
+                String(targetEventId) === "3544687543453" ||
+                /ball\s*by\s*ball/i.test(e?.eventName || "")
+              ) {
+                navigate("/ballByBall/4.3544687543453");
+                return;
+              }
               prefetchAuraOddsData({
                 sportId: e?.sportId,
                 exEventId: targetEventId,

@@ -1,123 +1,343 @@
-import { useEffect, useRef, useState } from "react";
+/* eslint-disable react/prop-types */
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { getVideoResult } from "./videoResultMap";
+import BallByBallTimer from "./BallByBallTimer";
 
-/** Countdown circle – same as CT3030 */
-const CountdownCircle = ({ timeLeft, initialTime }) => {
-  const percentage = (timeLeft / initialTime) * 100;
-  const angle = 360 * (percentage / 100);
-  const color = timeLeft > 10 ? "#22c55e" : "#ef4444";
+const MAX_COUNTDOWN = 20;
+const FALLBACK_POSTER = "/ballbyball.webp";
 
-  return (
-    <div className="relative w-12 h-12 m-2">
-      <div className="absolute inset-0 rounded-full border-[6px] border-gray-700" />
-      <div
-        className="absolute inset-0 rounded-full"
-        style={{
-          background: `conic-gradient(${color} ${angle}deg, transparent 0deg)`,
-          WebkitMask:
-            "radial-gradient(circle 70% at center, transparent 71%, black 72%)",
-          mask: "radial-gradient(circle 70% at center, transparent 71%, black 72%)",
-        }}
-      />
-      <div className="absolute inset-[6px] rounded-full bg-black flex items-center justify-center">
-        <span className="text-white font-bold text-sm">
-          {Math.max(0, Math.round(timeLeft))}
-        </span>
-      </div>
-    </div>
-  );
+export const getBallAsset = (result) => {
+  if (!result) return "/balls/ball_2.svg";
+  const str = String(result).trim().toUpperCase();
+
+  if (str.includes("WICKET") || str === "W" || str.includes("OUT")) {
+    return "/balls/ball_wicket.svg";
+  }
+  if (str.includes("EXTRA") || str.includes("EX")) {
+    return "/balls/ball_extra.svg";
+  }
+
+  const match = str.match(/\d+/);
+  if (match) {
+    const num = match[0];
+    if (["0", "1", "2", "3", "4", "6"].includes(num)) {
+      return `/balls/ball_${num}.svg`;
+    }
+    if (num === "5") {
+      return "/ball5.png";
+    }
+  }
+
+  return "/balls/ball_2.svg";
 };
 
-const Iframe = ({ gameId, data }) => {
-  const [round, setRound] = useState(null);
-  const [loaded, setLoaded] = useState(false);
+const Iframe = ({
+  data,
+  videoUrl,
+  result,
+  socketSeconds = 0,
+  setSelfSuspend,
+  onVideoDuration,
+  onVideoTimeUpdate,
+  onVideoEnded,
+}) => {
+  const roundId = data?.roundId || data?.marketId || "default";
 
-  const initialTime = useRef(0);
-  const [timeLeft, setTimeLeft] = useState(0);
+  const videoRef = useRef(null);
+  const previousRoundRef = useRef(null);
+  const [isVideoEnded, setIsVideoEnded] = useState(false);
+  const [isVideoReady, setIsVideoReady] = useState(false);
+  const [videoDuration, setVideoDuration] = useState(null);
+  const [showBallPopup, setShowBallPopup] = useState(false);
 
-  // data se round set – tumhara sample: [ { mid, autotime, ... } ]
+  const [timeLeft, setTimeLeft] = useState(() =>
+    Math.max(0, Math.min(MAX_COUNTDOWN, Number(socketSeconds) || 0)),
+  );
+
+  const lastAcceptedServerTime = useRef(
+    Math.max(0, Math.min(MAX_COUNTDOWN, Number(socketSeconds) || 0)),
+  );
+
+  const roundResult =
+    result ||
+    data?.result ||
+    data?.win ||
+    (videoUrl ? getVideoResult(videoUrl) : null) ||
+    data?.selectionName ||
+    data?.label ||
+    "";
+
+  const ballAsset = useMemo(() => getBallAsset(roundResult), [roundResult]);
+
   useEffect(() => {
+    setIsVideoEnded(false);
+    setIsVideoReady(false);
+    setVideoDuration(null);
+    setShowBallPopup(false);
+  }, [roundId, videoUrl]);
 
-    const newRound = data?.data?.t1?.[0];
-    if (newRound?.mid) {
-      setRound(newRound);
-
-      const newTime = Number(newRound?.autotime) || 0;
-      initialTime.current = newTime;
-      setTimeLeft(newTime);
-    }
-
-  }, [data]);
-
-  // countdown – same pattern as CT3030
-  useEffect(() => {
-    if (!round?.mid) return;
-
-    let start = Date.now();
-    let rafId;
-
-    const tick = () => {
-      const elapsed = (Date.now() - start) / 1000;
-      const remaining = initialTime.current - elapsed;
-
-      if (remaining <= 0) {
-        setTimeLeft(0);
-        return;
+  const triggerVideoEnd = useCallback(() => {
+    if (videoRef.current) {
+      try {
+        videoRef.current.pause();
+        videoRef.current.currentTime = 0;
+      } catch {
+        // ignore video pause errors
       }
+    }
+    setIsVideoEnded(true);
+    setIsVideoReady(false);
+    setShowBallPopup(false);
+    onVideoEnded?.();
+  }, [onVideoEnded]);
 
-      setTimeLeft(remaining);
-      rafId = requestAnimationFrame(tick);
+  const isVideoPhase = String(data?.status || "").toUpperCase() === "VIDEO";
+  const shouldPlayVideo =
+    Boolean(videoUrl) && !isVideoEnded && (timeLeft <= 0 || isVideoPhase);
+
+  useEffect(() => {
+    if (!shouldPlayVideo || !videoRef.current) return;
+
+    const vid = videoRef.current;
+    vid.muted = true;
+    vid.volume = 0;
+
+    const playPromise = vid.play();
+    if (playPromise !== undefined) {
+      playPromise
+        .then(() => {
+          setIsVideoReady(true);
+        })
+        .catch(() => {});
+    }
+  }, [shouldPlayVideo]);
+
+  useEffect(() => {
+    if (!shouldPlayVideo || isVideoEnded) return undefined;
+
+    let rafId = null;
+    const checkFrame = () => {
+      const vid = videoRef.current;
+      if (vid) {
+        const cur = vid.currentTime;
+        const dur = vid.duration || videoDuration;
+        if (Number.isFinite(dur) && dur > 0) {
+          if (dur >= 2.0 && cur >= dur - 2.0 && !isVideoEnded) {
+            setShowBallPopup(true);
+          }
+          if (cur >= dur - 0.03 || vid.ended) {
+            triggerVideoEnd();
+            return;
+          }
+        }
+      }
+      rafId = requestAnimationFrame(checkFrame);
     };
 
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [round?.mid]);
+    rafId = requestAnimationFrame(checkFrame);
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [shouldPlayVideo, isVideoEnded, videoDuration, triggerVideoEnd]);
+
+  useEffect(() => {
+    if (
+      shouldPlayVideo &&
+      !isVideoEnded &&
+      videoDuration &&
+      videoDuration > 0
+    ) {
+      const safetyTimer = setTimeout(() => {
+        triggerVideoEnd();
+      }, videoDuration * 1000);
+      return () => clearTimeout(safetyTimer);
+    }
+    return undefined;
+  }, [shouldPlayVideo, isVideoEnded, videoDuration, triggerVideoEnd]);
+
+  const animationRef = useRef(null);
+  const lastFrameRef = useRef(null);
+
+  useEffect(() => {
+    const serverTime = Math.max(
+      0,
+      Math.min(MAX_COUNTDOWN, Number(socketSeconds) || 0),
+    );
+
+    if (previousRoundRef.current === null) {
+      previousRoundRef.current = roundId;
+      lastAcceptedServerTime.current = serverTime;
+      setTimeLeft(serverTime);
+      return;
+    }
+
+    if (String(previousRoundRef.current) !== String(roundId)) {
+      previousRoundRef.current = roundId;
+      lastAcceptedServerTime.current = serverTime;
+      setTimeLeft(serverTime);
+      lastFrameRef.current = null;
+      return;
+    }
+
+    if (serverTime < lastAcceptedServerTime.current) {
+      lastAcceptedServerTime.current = serverTime;
+      setTimeLeft((current) => Math.min(current, serverTime));
+    }
+
+    if (serverTime === 0) {
+      lastAcceptedServerTime.current = 0;
+      setTimeLeft(0);
+    }
+  }, [roundId, socketSeconds]);
+
+  useEffect(() => {
+    const tick = (timestamp) => {
+      if (lastFrameRef.current === null) {
+        lastFrameRef.current = timestamp;
+      }
+
+      const delta = (timestamp - lastFrameRef.current) / 1000;
+      lastFrameRef.current = timestamp;
+
+      setTimeLeft((current) => {
+        if (current <= 0) return 0;
+
+        const next = Math.max(0, current - delta);
+        if (next === 0 && current > 0 && videoRef.current && !isVideoEnded) {
+          const vid = videoRef.current;
+          vid.muted = true;
+          vid.volume = 0;
+          const p = vid.play();
+          if (p) {
+            p.then(() => setIsVideoReady(true)).catch(() => {});
+          }
+        }
+        return next;
+      });
+
+      animationRef.current = requestAnimationFrame(tick);
+    };
+
+    animationRef.current = requestAnimationFrame(tick);
+
+    return () => {
+      if (animationRef.current) {
+        cancelAnimationFrame(animationRef.current);
+      }
+      lastFrameRef.current = null;
+    };
+  }, [isVideoEnded]);
+
+  useEffect(() => {
+    setSelfSuspend?.(timeLeft > 0);
+  }, [timeLeft, setSelfSuspend]);
 
   return (
-    <>
-      <div
-        className="w-full flex items-center justify-between px-3 py-1"
-        style={{
-          background: "linear-gradient(-180deg, #2E4B5E 0%, #243A48 82%)",
-          color: "#FFFFFF",
+    <div className="bg-black aspect-video relative w-full h-full overflow-hidden select-none">
+      <style>{`
+        @keyframes ballZoomPulse {
+          0% { transform: scale(0.2); opacity: 0; }
+          20% { transform: scale(1.35); opacity: 1; }
+          50% { transform: scale(0.95); opacity: 1; }
+          75% { transform: scale(1.3); opacity: 1; }
+          100% { transform: scale(1.1); opacity: 1; }
+        }
+        .ball-zoom-pulse {
+          animation: ballZoomPulse 2s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+        }
+      `}</style>
+
+      <img
+        src={FALLBACK_POSTER}
+        onError={(e) => {
+          e.currentTarget.src = "/ballByBall.png";
         }}
-      >
-        <p className="text-[16px] font-[600]">BALL BY BALL</p>
-        <p className="text-[12px] font-[600]">{round?.mid}</p>
-      </div>
-      <div className="bg-black aspect-video relative w-full h-full overflow-hidden">
+        alt="Ball By Ball"
+        className="absolute inset-0 w-full h-full object-cover z-0"
+      />
 
-        {/* Game iframe */}
-        <div className="relative w-full aspect-video bg-black">
-
-
-          <iframe
-          src={`https://live.oldd247.com/swiftdizire/?id=${gameId}&muted`}
-          className="absolute top-0 left-0 w-full h-full border-0"
-          allow="autoplay; fullscreen"
-          onLoad={() => setLoaded(true)}
-          // sandbox="allow-same-origin allow-scripts allow-popups allow-forms allow-autoplay"
+      {Boolean(videoUrl) && !isVideoEnded && (
+        <video
+          ref={videoRef}
+          key={videoUrl}
+          src={videoUrl}
+          className={`absolute inset-0 w-full h-full object-cover z-10 ${
+            shouldPlayVideo && isVideoReady
+              ? "opacity-100"
+              : "opacity-0 pointer-events-none"
+          }`}
+          muted
+          playsInline
+          preload="auto"
+          controls={false}
+          onLoadedData={() => {
+            if (shouldPlayVideo) setIsVideoReady(true);
+          }}
+          onPlaying={() => {
+            setIsVideoReady(true);
+          }}
+          onLoadedMetadata={(event) => {
+            const dur = event.currentTarget.duration;
+            if (Number.isFinite(dur) && dur > 0) {
+              setVideoDuration(dur);
+              onVideoDuration?.(dur);
+              onVideoTimeUpdate?.(Math.max(0, Math.ceil(dur)));
+            }
+          }}
+          onTimeUpdate={(event) => {
+            const cur = event.currentTarget.currentTime;
+            const dur = event.currentTarget.duration || videoDuration;
+            if (Number.isFinite(dur) && dur > 0) {
+              onVideoTimeUpdate?.(Math.max(0, Math.ceil(dur - cur)));
+              if (dur >= 2.0 && cur >= dur - 2.0 && !isVideoEnded) {
+                setShowBallPopup(true);
+              }
+              if (cur >= dur - 0.03) {
+                triggerVideoEnd();
+              }
+            }
+          }}
+          onEnded={() => {
+            triggerVideoEnd();
+          }}
+          onCanPlay={(event) => {
+            const vid = event.currentTarget;
+            if (shouldPlayVideo) {
+              vid.muted = true;
+              vid.volume = 0;
+              const playPromise = vid.play();
+              if (playPromise !== undefined) {
+                playPromise
+                  .then(() => setIsVideoReady(true))
+                  .catch(() => {});
+              }
+            } else {
+              vid.pause();
+              vid.currentTime = 0;
+            }
+          }}
+          onError={() => {
+            triggerVideoEnd();
+          }}
         />
-        </div>
+      )}
 
-
-        <div className="absolute inset-0 z-[10] flex flex-col justify-start p-2">
-          {/* Top row with timer */}
-          <div className="flex justify-between items-start">
-            <div>
-
-
-            </div>
-            <CountdownCircle
-              timeLeft={timeLeft}
-              initialTime={initialTime.current || 1}
+      {showBallPopup && ballAsset && shouldPlayVideo && !isVideoEnded && (
+        <div className="absolute inset-0 flex items-center justify-center z-30 pointer-events-none">
+          <div className="ball-zoom-pulse flex items-center justify-center">
+            <img
+              src={ballAsset}
+              alt={roundResult || "Result"}
+              className="w-[125px] sm:w-[145px] md:w-[165px] h-auto opacity-100 drop-shadow-[0_12px_28px_rgba(0,0,0,0.85)]"
             />
           </div>
-
-
-
         </div>
-      </div>
-    </>
+      )}
+
+      {timeLeft > 0 && (
+        <BallByBallTimer gameTime={timeLeft} totalTime={MAX_COUNTDOWN} />
+      )}
+    </div>
   );
 };
 

@@ -82,6 +82,13 @@ const MatchLive = () => {
   ========================= */
   const handleClick = (e) => {
     const targetEventId = e?.exEventId || e?.eventId;
+    if (
+      String(targetEventId) === "3544687543453" ||
+      /ball\s*by\s*ball/i.test(e?.eventName || "")
+    ) {
+      navigate("/ballByBall/4.3544687543453");
+      return;
+    }
     const targetSportId = e?.sportId;
     if (targetSportId && targetEventId) {
       prefetchAuraOddsData({ sportId: targetSportId, exEventId: targetEventId });

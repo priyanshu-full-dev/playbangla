@@ -20,6 +20,7 @@ import { fetchMatchLockDetails } from "../../../../utils/helper/fetchMatcOdds";
 import "../../FullMarket/aura-suspended.css";
 import { handleCancelPlaceBet } from "../../../../redux/slices/placeBetSlice";
 import AnnouncementBar from "../../../components/Sports/AnnouncementBar";
+import BallByBall from "../BallbyBall/BallByBall";
 
 const sportsMapping = {
   4: "Cricket",
@@ -52,6 +53,10 @@ function CTSfullMarket() {
     [activeMarketCategory],
   );
 
+  const isBallByBallEvent =
+    String(eventId || "") === "3544687543453" ||
+    /ball\s*by\s*ball/i.test(eventName || "");
+
   const sport = useMemo(() => sportsMapping[sportId] || "", [sportId]);
   const timeoutRefs = useRef(new Map());
 
@@ -82,7 +87,7 @@ function CTSfullMarket() {
 
   // AURA UNIVERSE ODDS (SINGLE STREAM: Match Odds + Bookmaker + Fancy + Sportsbook)
   useEffect(() => {
-    if (!eventId || !sportId) return undefined;
+    if (!eventId || !sportId || isBallByBallEvent) return undefined;
 
     fetchMatchLockDetails(eventId);
     const unsubOdds = subscribeToAuraOddsData({
@@ -101,7 +106,11 @@ function CTSfullMarket() {
       timeoutRefs.current?.forEach(clearTimeout);
       timeoutRefs.current.clear();
     };
-  }, [eventId, sportId, dispatch]);
+  }, [eventId, sportId, isBallByBallEvent, dispatch]);
+
+  if (isBallByBallEvent) {
+    return <BallByBall />;
+  }
 
   return (
     <div className="w-full bg-[#D9D9D9] flex flex-col pb-[100px]">

@@ -52,6 +52,10 @@ const TransactionReport = loadable(
 const CTSfullMarket = loadable(
   () => import(/* webpackPrefetch: true */ "./pages/FullMarket/CTSfullMarket"),
 );
+const BallByBall = loadable(
+  () =>
+    import(/* webpackPrefetch: true */ "./pages/FullMarket/BallbyBall/BallByBall"),
+);
 
 const BankTransfer = loadable(
   () => import(/* webpackPrefetch: true */ "./pages/BankTransfer"),
@@ -128,6 +132,8 @@ export const MahadevExchRouter = createBrowserRouter([
       { path: "greyhoundRacing", element: <Greyhound.Element /> },
       { path: "greyhound-market", element: <GreyhoundMarket.Element /> },
       { path: "full-market", element: <CTSfullMarket.Element /> },
+      { path: "/ballByBall/:gameId?", element: <BallByBall.Element /> },
+      { path: "/ball-by-ball/:gameId?", element: <BallByBall.Element /> },
 
       {
         path: "/account-statement",

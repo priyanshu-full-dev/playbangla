@@ -32,6 +32,8 @@ const AppLayout = () => {
     "/casino/",
     "/sports",
     "/full-market",
+    "/ballByBall",
+    "/ball-by-ball",
     "/balance-overview",
     "/bet-history",
     "/myAccount/bank-transfer",
