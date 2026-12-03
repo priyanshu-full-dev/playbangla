@@ -80,6 +80,13 @@ const TrendingSection = ({ title, id, games = [] }) => {
   const handlePlayClick = async (game) => {
     if (isProcessing) return;
 
+    if (game?.isComingSoon) {
+      toast.info("Coming Soon!", {
+        toastId: "coming-soon-toast",
+      });
+      return;
+    }
+
     const gameId = resolveGameId(game);
     const hasAuth = Boolean(isLoggedIn || token || localStorage.getItem("token"));
 

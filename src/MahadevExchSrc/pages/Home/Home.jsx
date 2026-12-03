@@ -66,6 +66,144 @@ const UNIVERSE_IMAGE_OVERRIDE = {
   "99.0016": "/aura/AuraCasinoImages/joker.jpeg",
 };
 
+const INTERNATIONAL_CASINO_GAMES = [
+  {
+    id: "intl-evolution",
+    name: "Evolution Gaming",
+    img: "/aura/AuraCasinoImages/Evolution.jpg",
+    isComingSoon: true,
+  },
+  {
+    id: "intl-dragon-tiger",
+    name: "Dragon Tiger",
+    img: "/games/mac88_dragon_tiger.jpg",
+    isComingSoon: true,
+  },
+  {
+    id: "intl-baccarat",
+    name: "Baccarat",
+    img: "/games/mac88_baccarat.jpg",
+    isComingSoon: true,
+  },
+  {
+    id: "intl-roulette",
+    name: "Roulette",
+    img: "/games/provider_roulette.jpg",
+    isComingSoon: true,
+  },
+  {
+    id: "intl-asia-gaming",
+    name: "Asia Gaming",
+    img: "/games/provider_ag.jpg",
+    isComingSoon: true,
+  },
+  {
+    id: "intl-ezugi",
+    name: "Ezugi Live",
+    img: "/aura/AuraCasinoImages/ezugi.jpg",
+    isComingSoon: true,
+  },
+  {
+    id: "intl-poker",
+    name: "Poker",
+    img: "/aura/AuraCasinoImages/Poker.jpg",
+    isComingSoon: true,
+  },
+  {
+    id: "intl-blackjack",
+    name: "Blackjack",
+    img: "/games/blackjack.jpg",
+    isComingSoon: true,
+  },
+  {
+    id: "intl-game-shows",
+    name: "Game Shows",
+    img: "/aura/AuraCasinoImages/DreamCatcher.jpg",
+    isComingSoon: true,
+  },
+  {
+    id: "intl-playtech",
+    name: "Playtech",
+    img: "/games/provider_playtech.jpg",
+    isComingSoon: true,
+  },
+  {
+    id: "intl-vivo",
+    name: "Vivo Gaming",
+    img: "/games/provider_vivo.jpg",
+    isComingSoon: true,
+  },
+  {
+    id: "intl-winfinity",
+    name: "Winfinity",
+    img: "/games/provider_winfinity.jpg",
+    isComingSoon: true,
+  },
+];
+
+const SLOTS_GAMES = [
+  {
+    id: "slot-arabian-legacy",
+    name: "Arabian Legacy",
+    img: "/slots/arabian-legacy.jpg",
+    isComingSoon: true,
+  },
+  {
+    id: "slot-legend-of-pirates",
+    name: "The Legend of Pirates",
+    img: "/slots/legend-of-pirates.jpg",
+    isComingSoon: true,
+  },
+  {
+    id: "slot-dragon-hunter",
+    name: "Dragon Hunter",
+    img: "/slots/dragon-hunter.jpg",
+    isComingSoon: true,
+  },
+  {
+    id: "slot-secret-treasure-pharaoh",
+    name: "Secret Treasure of Pharaoh",
+    img: "/slots/secret-treasure-pharaoh.jpg",
+    isComingSoon: true,
+  },
+  {
+    id: "slot-gladiator",
+    name: "Gladiator",
+    img: "/slots/gladiator.jpg",
+    isComingSoon: true,
+  },
+  {
+    id: "slot-pearl-heart",
+    name: "Pearl Heart",
+    img: "/slots/pearl-heart.jpg",
+    isComingSoon: true,
+  },
+  {
+    id: "slot-crime-empire",
+    name: "Crime Empire",
+    img: "/games/more_slots_crime_empire.jpg",
+    isComingSoon: true,
+  },
+  {
+    id: "slot-battle-cricket",
+    name: "Battle Cricket",
+    img: "/games/more_slots_battle_cricket.jpg",
+    isComingSoon: true,
+  },
+  {
+    id: "slot-satta-matka-express",
+    name: "Satta Matka Express",
+    img: "/games/more_slots_satta_matka_express.jpg",
+    isComingSoon: true,
+  },
+  {
+    id: "slot-golden-empire",
+    name: "Golden Empire",
+    img: "/games/golden_empire.jpg",
+    isComingSoon: true,
+  },
+];
+
 const HIDE_ON_UNIVERSE_LIVE = new Set(["88.0022", "88.0023", "88.0020", "88.0019"]);
 
 const Home = () => {
@@ -199,6 +337,18 @@ const Home = () => {
         title={t("Universe Live", "ইউনিভার্স লাইভ")}
         id="universe-live"
         games={universeLiveGames}
+      />
+
+      <TrendingSection
+        title={t("International Casino", "ইন্টারন্যাশনাল ক্যাসিনো")}
+        id="international-casino"
+        games={INTERNATIONAL_CASINO_GAMES}
+      />
+
+      <TrendingSection
+        title={t("Slots", "স্লটস")}
+        id="slots-games"
+        games={SLOTS_GAMES}
       />
 
       <TrendingSection

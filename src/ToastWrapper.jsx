@@ -12,7 +12,7 @@ export default function ToastWrapper() {
   return (
     <ToastContainer
       position="top-right"
-      autoClose={1000}
+      autoClose={1800}
       limit={1}
       hideProgressBar
       closeButton={false}
@@ -20,11 +20,12 @@ export default function ToastWrapper() {
       pauseOnHover
       icon={false}
       transition={fadeScale}
-      style={{ paddingRight: "10px", zIndex: 9999999 }}
+      style={{ top: "52px", paddingLeft: "10px", paddingRight: "10px", zIndex: 9999999 }}
       toastClassName={(context) => {
         if (context?.type === "error") return "exposure-toast error";
         if (context?.type === "warning") return "exposure-toast warning";
         if (context?.type === "success") return "exposure-toast success";
+        if (context?.type === "info") return "exposure-toast info";
         return "exposure-toast";
       }}
       bodyClassName="exposure-toast-body"
