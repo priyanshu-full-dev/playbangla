@@ -14,17 +14,21 @@ export const normalizeRunner = (runner = {}, runnersDataMap = {}, index = 0) => 
     ? runner.ex.availableToBack
     : Array.isArray(runner?.price?.back)
       ? runner.price.back
-      : runner?.backPrice
-        ? [{ price: runner.backPrice, size: runner?.backSize || 0 }]
-        : [];
+      : Number(runner?.back?.price) > 0
+        ? [{ price: runner.back.price, size: runner.back?.size ?? runner.back?.rawSize ?? 0 }]
+        : Number(runner?.backPrice) > 0
+          ? [{ price: runner.backPrice, size: runner?.backSize || 0 }]
+          : [];
 
   const availableToLay = Array.isArray(runner?.ex?.availableToLay)
     ? runner.ex.availableToLay
     : Array.isArray(runner?.price?.lay)
       ? runner.price.lay
-      : runner?.layPrice
-        ? [{ price: runner.layPrice, size: runner?.laySize || 0 }]
-        : [];
+      : Number(runner?.lay?.price) > 0
+        ? [{ price: runner.lay.price, size: runner.lay?.size ?? runner.lay?.rawSize ?? 0 }]
+        : Number(runner?.layPrice) > 0
+          ? [{ price: runner.layPrice, size: runner?.laySize || 0 }]
+          : [];
 
   return {
     ...runner,
@@ -297,4 +301,65 @@ export const normalizeAuraOddsPayload = (oddsData = {}, exEventId = "") => {
     fancy: normalizedFancy,
     sportsbook: normalizedSportsbook,
   };
+};
+
+export const getSafeOddsPrice = (runner, side = "back") => {
+  if (!runner) return undefined;
+  const list =
+    side === "lay"
+      ? runner?.ex?.availableToLay || runner?.price?.lay
+      : runner?.ex?.availableToBack || runner?.price?.back;
+  const direct = side === "lay" ? runner?.layPrice ?? runner?.lay?.price : runner?.backPrice ?? runner?.back?.price;
+  const raw = list?.[0]?.price ?? direct;
+  const num = Number(raw);
+  return Number.isFinite(num) && num > 0 ? raw : undefined;
+};
+
+export const getOrderedMatchOddsRunners = (runners = [], eventName = "") => {
+  if (!Array.isArray(runners) || runners.length === 0) {
+    return [null, null, null];
+  }
+
+  const isDrawRunner = (r) => {
+    const idStr = String(r?.selectionId ?? "");
+    const nameStr = String(r?.runnerName || r?.name || "").trim();
+    return idStr === "58805" || /^the draw$|^draw$/i.test(nameStr);
+  };
+
+  let drawRunner = runners.find(isDrawRunner) || null;
+  const teamRunners = runners.filter((r) => !isDrawRunner(r));
+
+  if (!drawRunner && teamRunners.length >= 3) {
+    return [teamRunners[0] || null, teamRunners[2] || null, teamRunners[1] || null];
+  }
+
+  if (teamRunners.length === 2 && typeof eventName === "string") {
+    const parts = eventName.includes(" vs ")
+      ? eventName.split(" vs ")
+      : eventName.split(" v ");
+    if (parts.length >= 2) {
+      const team1Title = parts[0].trim().toLowerCase();
+      const firstName = String(
+        teamRunners[0]?.runnerName || teamRunners[0]?.name || ""
+      )
+        .trim()
+        .toLowerCase();
+      const secondName = String(
+        teamRunners[1]?.runnerName || teamRunners[1]?.name || ""
+      )
+        .trim()
+        .toLowerCase();
+      if (
+        secondName &&
+        firstName &&
+        !firstName.includes(team1Title) &&
+        !team1Title.includes(firstName) &&
+        (secondName.includes(team1Title) || team1Title.includes(secondName))
+      ) {
+        return [teamRunners[1], drawRunner, teamRunners[0]];
+      }
+    }
+  }
+
+  return [teamRunners[0] || null, drawRunner, teamRunners[1] || null];
 };

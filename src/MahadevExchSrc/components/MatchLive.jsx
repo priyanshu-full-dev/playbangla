@@ -10,6 +10,10 @@ import {
   setRunningData,
 } from "../../redux/slices/fullmarketSlice";
 import { prefetchAuraOddsData } from "../../socketClient";
+import {
+  getOrderedMatchOddsRunners,
+  getSafeOddsPrice,
+} from "../../utils/auraAdapter";
 
 const MatchLive = () => {
   const navigate = useNavigate();
@@ -111,13 +115,14 @@ const MatchLive = () => {
           const team1 = teams?.[0]?.trim();
           const team2 = teams?.[1]?.trim();
 
-          const odds1 =
-            match?.matchOdds?.[0]?.runners?.[0]?.ex?.availableToBack?.[0]
-              ?.price || "-";
+          const orderedRunners = getOrderedMatchOddsRunners(
+            match?.matchOdds?.[0]?.runners,
+            event,
+          );
 
-          const odds2 =
-            match?.matchOdds?.[0]?.runners?.[1]?.ex?.availableToBack?.[0]
-              ?.price || "-";
+          const odds1 = getSafeOddsPrice(orderedRunners[0], "back") || "-";
+
+          const odds2 = getSafeOddsPrice(orderedRunners[2], "back") || "-";
 
           return (
             <div

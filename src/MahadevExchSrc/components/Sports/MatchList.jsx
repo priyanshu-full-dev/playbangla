@@ -12,6 +12,12 @@ import { BsFillPinFill } from "react-icons/bs";
 import { MdOutlineAlarmOn } from "react-icons/md";
 import LiveIocn from "../../../../public/SportsIcon/LiveIocn";
 import { prefetchAuraOddsData } from "../../../socketClient";
+import {
+  getOrderedMatchOddsRunners,
+  getSafeOddsPrice,
+  normalizeAuraOddsPayload,
+} from "../../../utils/auraAdapter";
+import "../../pages/FullMarket/aura-suspended.css";
 
 const OddsBox = ({ value, type, hasChanged }) => (
   <div
@@ -30,6 +36,7 @@ export default function MatchList({ matches }) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const premiumCricket = useSelector(Premiumcricket());
+  const oddsCache = useSelector((state) => state?.auraMatches?.oddsCache || {});
 
   const { type } = useParams();
 
@@ -84,21 +91,35 @@ export default function MatchList({ matches }) {
 
     const newOdds = {};
     matches.data?.forEach((match) => {
-      const filteredOdds = match?.matchOdds?.find(
-        (odds) => odds?.marketId === match?.marketId,
+      const eventKey = String(match?.exEventId || match?.eventId || "");
+      const cachedRaw = eventKey ? oddsCache?.[eventKey] : null;
+      const cachedNormalized = cachedRaw
+        ? normalizeAuraOddsPayload(cachedRaw, eventKey)
+        : null;
+      const filteredOdds =
+        cachedNormalized?.matchOdds?.find(
+          (odds) => odds?.marketId === match?.marketId,
+        ) ||
+        cachedNormalized?.matchOdds?.[0] ||
+        match?.matchOdds?.find((odds) => odds?.marketId === match?.marketId) ||
+        match?.matchOdds?.[0];
+
+      const orderedRunners = getOrderedMatchOddsRunners(
+        filteredOdds?.runners,
+        match?.eventName,
       );
 
-      if (filteredOdds && filteredOdds?.runners?.[0]) {
+      if (orderedRunners.some(Boolean)) {
         newOdds[match.eventId] = {
-          back: filteredOdds.runners[0].ex.availableToBack.map((b) => b.price),
-          lay: filteredOdds.runners[0].ex.availableToLay.map((l) => l.price),
+          back: orderedRunners.map((r) => getSafeOddsPrice(r, "back")),
+          lay: orderedRunners.map((r) => getSafeOddsPrice(r, "lay")),
         };
       }
     });
 
     prevOddsRef.current = prevOdds;
     setPrevOdds(newOdds);
-  }, [matches]);
+  }, [matches, oddsCache]);
 
   const filteredMatches = matches?.data
     ?.filter((match) => {
@@ -142,11 +163,42 @@ export default function MatchList({ matches }) {
   return (
     <div className="w-[97%] mx-auto rounded-xl overflow-hidden">
       {filteredMatches.map((e) => {
-        const filteredOdds = e?.matchOdds?.find(
-          (odds) => odds?.marketId === e?.marketId,
+        const eventKey = String(e?.exEventId || e?.eventId || "");
+        const cachedRaw = eventKey ? oddsCache?.[eventKey] : null;
+        const cachedNormalized = cachedRaw
+          ? normalizeAuraOddsPayload(cachedRaw, eventKey)
+          : null;
+        const cachedMatchOdds =
+          cachedNormalized?.matchOdds?.find(
+            (odds) => odds?.marketId === e?.marketId,
+          ) || cachedNormalized?.matchOdds?.[0];
+
+        const baseOdds =
+          e?.matchOdds?.find((odds) => odds?.marketId === e?.marketId) ||
+          e?.matchOdds?.[0];
+
+        const cachedHasPrice = cachedMatchOdds?.runners?.some(
+          (r) => getSafeOddsPrice(r, "back") || getSafeOddsPrice(r, "lay"),
         );
+        const filteredOdds = cachedHasPrice ? cachedMatchOdds : baseOdds;
 
         if (e?.marketName !== "Match Odds") return null;
+
+        const orderedRunners = getOrderedMatchOddsRunners(
+          filteredOdds?.runners,
+          e?.eventName,
+        );
+        const hasAnyOdds = orderedRunners.some(
+          (r) => getSafeOddsPrice(r, "back") || getSafeOddsPrice(r, "lay"),
+        );
+        const marketStatus = String(
+          filteredOdds?.status || e?.status || "",
+        ).toUpperCase();
+        const isSuspendedOverlay =
+          !hasAnyOdds &&
+          (marketStatus === "SUSPENDED" ||
+            marketStatus === "CLOSED" ||
+            marketStatus === "INACTIVE");
 
         const isPinned = pinnedMatches.some(
           (m) => m.id === e?.eventId && (m.matchOdds || m.bookmaker),
@@ -230,17 +282,18 @@ export default function MatchList({ matches }) {
               </div>
             </div>
 
-            {/* Odds */}
-            <div className="grid grid-cols-6 gap-1">
-              {Array.from({ length: 3 }).map((_, index) => {
-                const backPrice =
-                  filteredOdds?.runners[0]?.ex.availableToBack[index]?.price;
-
-                const layPrice =
-                  filteredOdds?.runners[0]?.ex.availableToLay[index]?.price;
+            {/* Odds (1 / X / 2) */}
+            <div
+              className={`grid grid-cols-6 gap-1 ${
+                isSuspendedOverlay ? "sport-aura-suspended" : ""
+              }`}
+              data-label={isSuspendedOverlay ? marketStatus : ""}
+            >
+              {orderedRunners.map((runner, index) => {
+                const backPrice = getSafeOddsPrice(runner, "back");
+                const layPrice = getSafeOddsPrice(runner, "lay");
 
                 const prevBack = prevOddsRef.current[e?.eventId]?.back?.[index];
-
                 const prevLay = prevOddsRef.current[e?.eventId]?.lay?.[index];
 
                 const backChanged =
@@ -250,7 +303,7 @@ export default function MatchList({ matches }) {
                   layPrice !== prevLay && prevLay !== undefined;
 
                 return (
-                  <Fragment key={index}>
+                  <Fragment key={runner?.selectionId || index}>
                     <OddsBox
                       value={backPrice}
                       type="back"
