@@ -152,6 +152,36 @@ const Home = () => {
     return Array.from(merged.values());
   }, [casinoApiData]);
 
+  const casinoCategories = useMemo(
+    () => [
+      {
+        id: "all",
+        label: t("All", "সব"),
+        games: [
+          ...UNIVERSE_ORIGINAL_GAMES,
+          ...nexorngGames,
+          ...universeLiveGames,
+        ],
+      },
+      {
+        id: "universe-original",
+        label: t("Universe Original", "ইউনিভার্স অরিজিনাল"),
+        games: UNIVERSE_ORIGINAL_GAMES,
+      },
+      {
+        id: "nexorng",
+        label: t("Nexorng Casino", "নেক্সরং ক্যাসিনো"),
+        games: nexorngGames,
+      },
+      {
+        id: "universe-live",
+        label: t("Universe Live", "ইউনিভার্স লাইভ"),
+        games: universeLiveGames,
+      },
+    ],
+    [nexorngGames, universeLiveGames],
+  );
+
   /* ---------------- UI ---------------- */
 
   return (
@@ -163,24 +193,12 @@ const Home = () => {
       <CategoryGrid />
       <WhatsAppFloat />
 
-      <TrendingSection
-        title={t("Nexorng Casino", "নেক্সরং ক্যাসিনো")}
-        id="nexorng"
-        games={nexorngGames}
-      />
-
-      <TrendingSection
-        title={t("Universe Original", "ইউনিভার্স অরিজিনাল")}
-        id="universe-original"
-        games={UNIVERSE_ORIGINAL_GAMES}
-      />
-
       <MatchLive />
 
       <TrendingSection
-        title={t("Universe Live", "ইউনিভার্স লাইভ")}
-        id="universe-live"
-        games={universeLiveGames}
+        title={t("Casino Games", "ক্যাসিনো গেমস")}
+        id="home-casino"
+        categories={casinoCategories}
       />
     </div>
   );
