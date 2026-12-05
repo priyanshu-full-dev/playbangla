@@ -2,9 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
+html,
 body {
   top: 0px !important;
   position: static !important;
+  overflow-x: hidden;
+  max-width: 100%;
 }
 
 /* tunable variables for pixel-perfect control */

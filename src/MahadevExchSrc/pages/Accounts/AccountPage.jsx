@@ -116,7 +116,7 @@ const balanceList = [
         <IoNotifications size={17} />
       </div>
 
-      <div>
+      <div className="max-w-[900px] mx-auto w-full pb-6">
         {/* USER CARD */}
         <div className="bg-[#00723B] m-4 text-white flex items-center justify-between p-2 px-2.5 rounded-md mb-4">
           <h2 className="font-bold text-[16px] notranslate" translate="yes">{userData?.userName}</h2>
@@ -155,10 +155,10 @@ const balanceList = [
         </div>
 
         {/* LOGOUT BUTTON */}
-        <div className="mt-4 flex justify-center">
+        <div className="mt-4 flex justify-center px-4">
           <button
             onClick={handleLogout}
-            className="bg-[#ff0000] text-[16px] text-white font-bold py-2.5 rounded-[8px] w-[75%]"
+            className="bg-[#ff0000] text-[16px] text-white font-bold py-2.5 rounded-[8px] w-full sm:w-[75%] max-w-md"
           >
             {t("Logout", "লগআউট")}
           </button>

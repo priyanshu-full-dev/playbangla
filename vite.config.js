@@ -69,7 +69,9 @@ export default defineConfig({
 
         // ✅ Stable, predictable chunk splitting
         manualChunks: {
-          react: ["react", "react-dom"],
+          react: ["react", "react-dom", "react-router-dom"],
+          redux: ["@reduxjs/toolkit", "react-redux", "redux"],
+          network: ["axios", "socket.io-client"],
           lodash: ["lodash-es"],
         },
       },

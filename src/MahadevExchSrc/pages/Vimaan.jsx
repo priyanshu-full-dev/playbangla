@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useRef, useLayoutEffect } from "react";
+import { useState, useEffect, useRef, useLayoutEffect } from "react";
 import { useSelector } from "react-redux";
 import CasinoHeader from "../../CommonComponents/CasinoHeader";
 import MobileBottomNavbar from "../../CommonComponents/CasinoBottomNav";
@@ -73,7 +73,7 @@ export default function Vimaan() {
           <div className="h-[42px] w-full shrink-0" />
 
           {/* Canvas Section */}
-          <div className="w-full max-w-[1600px] mx-auto px-2 md:px-3 pt-1">
+          <div className="w-full max-w-[1200px] mx-auto px-2 md:px-3 pt-1">
             <HistoryBar />
             <AviatorCanvas />
           </div>
@@ -84,10 +84,10 @@ export default function Vimaan() {
           className="fixed left-0 right-0 overflow-y-scroll vimaan-bottom-scroller bg-[#0e0e0e]"
           style={{
             top: topHeight > 0 ? `${topHeight}px` : "420px",
-            bottom: "56px",
+            bottom: "64px",
           }}
         >
-          <div className="w-full max-w-[1600px] mx-auto px-2 md:px-3 pt-2 pb-6">
+          <div className="w-full max-w-[1200px] mx-auto px-2 md:px-3 pt-2 pb-6">
             <div className="flex flex-col lg:flex-row gap-3 font-['Inter']">
               {/* Double Betting Controls Panel */}
               <div id="marketScroll" className="flex-1 flex flex-col order-1 lg:order-2 min-w-0">

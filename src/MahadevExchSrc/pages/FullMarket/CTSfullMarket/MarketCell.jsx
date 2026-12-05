@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from "react";
-import { isMobile } from "react-device-detect";
 import { motion, AnimatePresence } from "framer-motion";
 import "./MarketCell.css";
 import { formatToKOrM } from "./MarketOdds";
@@ -10,6 +9,7 @@ const MarketCell = React.memo(function MarketCell({
   size,
   bgColor,
   betType,
+  hideOnMobile = false,
 }) {
   const [flash, setFlash] = useState(false);
   const prevPrice = useRef(null);
@@ -41,42 +41,29 @@ const MarketCell = React.memo(function MarketCell({
     }
   }, [price, size]);
 
-  const textVariants = {
-    initial: { opacity: 0, y: -6 },
-    animate: { opacity: 1, y: 0 },
-    exit: { opacity: 0, y: -6 },
-  };
-
   return (
     <div
       onClick={() => handleMarketCellClick(bgColor, price, betType)}
-      className={`market-cell rounded-md ${flash ? "flash" : ""}`}
+      className={`market-cell rounded-md flex-1 min-w-0 ${
+        hideOnMobile ? "hidden md:flex md:basis-1/6" : "flex basis-1/2 md:basis-1/6"
+      } flex-col justify-evenly items-center h-[2.70rem] p-1 transition-colors duration-300 ${flash ? "flash" : ""}`}
       style={{
         backgroundColor: bgColor,
-        flexGrow: 1,
-        flexBasis: isMobile ? "50%" : "16.6667%",
-        height: "2.70rem",
-        padding: "0.25rem",
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "space-evenly",
-        alignItems: "center",
-        transition: "background-color 0.3s ease",
       }}
     >
       <AnimatePresence mode="wait">
         <motion.span
           key={price} // re-triggers animation on price change
-          className="text-[14px] font-bold"
+          className="text-[13px] sm:text-[14px] font-bold truncate max-w-full"
         >
-          {!!price ? price : 0 }
+          {price ? price : 0}
         </motion.span>
       </AnimatePresence>
 
       <AnimatePresence mode="wait">
         <motion.span
           key={size} // re-triggers animation on size change
-          className="text-[11px] text-[#00000080] font-bold"
+          className="text-[10px] sm:text-[11px] text-[#00000080] font-bold truncate max-w-full"
         >
           {formatToKOrM(size) || "--"}
         </motion.span>

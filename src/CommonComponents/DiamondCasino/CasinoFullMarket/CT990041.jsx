@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import CT990041Result from "../Result/CT990041Result";
 import FullMarketCard990041 from "../FullMarketCards/FullMarketCard990041";
 import CT990041Tv from "../CasinoIframe/CT990041Tv";
+import FixedCasinoVideo from "../FixedCasinoVideo";
 
 function CT990041({ gameId, data, socketDis, result, iframeUrl }) {
   const [selectedResult, setSelectedResult] = useState(null);
@@ -65,9 +66,9 @@ function CT990041({ gameId, data, socketDis, result, iframeUrl }) {
       {/* =====================================================
           CASINO TV
       ===================================================== */}
-      <div ref={iframeWrapperRef} className="fixed top-[56px] left-0 right-0 z-50 bg-black">
+      <FixedCasinoVideo wrapperRef={iframeWrapperRef}>
         <CT990041Tv gameId={gameId} data={data} setSelfSuspend={setSelfSuspend} iframeUrl={iframeUrl} />
-      </div>
+      </FixedCasinoVideo>
 
       {/* =====================================================
           MARKETS

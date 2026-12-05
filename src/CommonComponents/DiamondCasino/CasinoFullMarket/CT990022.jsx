@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import CT990022CasinoIframe from "../CasinoIframe/CT990022Tv";
 import FullMarketCard990022 from "../FullMarketCards/FullMarketCard990022";
 import CT990022Result from "../Result/CT990022Result";
+import FixedCasinoVideo from "../FixedCasinoVideo";
 
 const CT990022 = ({ gameId, data, socketDis, result, iframeUrl }) => {
   const [selfSuspend, setSelfSuspend] = useState(false);
@@ -215,17 +216,14 @@ const CT990022 = ({ gameId, data, socketDis, result, iframeUrl }) => {
           CASINO TV
       ===================================================== */}
 
-      <div
-        ref={iframeWrapperRef}
-        className="fixed top-[56px] left-0 right-0 z-50 bg-white"
-      >
+      <FixedCasinoVideo wrapperRef={iframeWrapperRef}>
         <CT990022CasinoIframe
           gameId={gameId}
           data={data}
           setSelfSuspend={setSelfSuspend}
           iframeUrl={iframeUrl}
         />
-      </div>
+      </FixedCasinoVideo>
 
       {/* =====================================================
           MARKETS

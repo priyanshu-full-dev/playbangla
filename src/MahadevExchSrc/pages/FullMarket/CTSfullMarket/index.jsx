@@ -113,8 +113,9 @@ function CTSfullMarket() {
   }
 
   return (
-    <div className="w-full bg-[#D9D9D9] flex flex-col pb-[100px]">
+    <div className="w-full bg-[#D9D9D9] flex flex-col pb-[100px] min-h-screen overflow-x-hidden">
       <AnnouncementBar/>
+      <div className="w-full max-w-[1200px] mx-auto flex flex-col">
       <MatchDetailsBanner
         sportId={sportId}
         eventId={eventId}
@@ -142,6 +143,7 @@ function CTSfullMarket() {
             s={hasSportsbook ? "true" : s}
           />
         )}
+      </div>
       </div>
     </div>
   );

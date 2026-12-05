@@ -3,6 +3,7 @@ import CT990005CasinoIframe from "../CasinoIframe/CT990005";
 import FullMarketCard990005 from "../FullMarketCards/FullMarketCard990005";
 import PlaceBet from "../../AuraPlaceBet";
 import AAAMatchResult from "../Result/AAA";
+import FixedCasinoVideo from "../FixedCasinoVideo";
 
 const CT990005 = ({ gameId = "99.0005", data, socketDis, result, iframeUrl }) => {
   const [selfSuspend, setSelfSuspend] = useState(false);
@@ -245,17 +246,14 @@ const CT990005 = ({ gameId = "99.0005", data, socketDis, result, iframeUrl }) =>
     <div className="w-full">
       {/* ================= IFRAME ================= */}
 
-      <div
-        ref={iframeWrapperRef}
-        className="fixed top-[56px] left-0 right-0 z-50 bg-white"
-      >
+      <FixedCasinoVideo wrapperRef={iframeWrapperRef}>
         <CT990005CasinoIframe
           gameId={gameId}
           data={data}
           setSelfSuspend={(bool) => setSelfSuspend(bool)}
           iframeUrl={iframeUrl}
         />
-      </div>
+      </FixedCasinoVideo>
 
       {/* ================= MARKETS ================= */}
 

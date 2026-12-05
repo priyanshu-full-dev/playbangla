@@ -1,4 +1,4 @@
-import { useEffect, useCallback, useState, createContext, useRef } from "react";
+import { useEffect, useCallback, useState, useRef, lazy, Suspense } from "react";
 import { useParams } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import { resetDiamondCasinoOdds, setDiamondCasinoOddsData } from "../../redux/slices/diamondCasinoOddsSlice";
@@ -18,37 +18,6 @@ import {
   getCasinoIframeUrl,
 } from "./CasinoIframeContext";
 import UniversalCasinoIframe from "./UniversalCasinoIframe";
-
-import CT3030 from "./CasinoFullMarket/CT3030";
-import CT3058 from "./CasinoFullMarket/CT3058";
-import CT3031 from "./CasinoFullMarket/CT3031";
-import CT3032 from "./CasinoFullMarket/CT3032";
-import CT990041 from "./CasinoFullMarket/CT990041";
-import CT990022 from "./CasinoFullMarket/CT990022";
-import CT990005 from "./CasinoFullMarket/CT990005";
-import CT3044 from "./CasinoFullMarket/CT3044";
-import CT990025 from "./CasinoFullMarket/CT990025";
-import CT3055 from "./CasinoFullMarket/CT3055";
-import CT3081 from "./CasinoFullMarket/CT3081";
-import CT8877 from "./CasinoFullMarket/CT8877";
-import CT990021 from "./CasinoFullMarket/CT990021";
-import CT3034 from "./CasinoFullMarket/CT3034";
-import CT990016 from "./CasinoFullMarket/CT990016";
-import CT990046 from "./CasinoFullMarket/CT990046";
-import CT09001 from "./CasinoFullMarket/CT09001";
-import CT09002 from "./CasinoFullMarket/CT09002";
-import CT3033 from "./CasinoFullMarket/CT3033";
-import CT3035 from "./CasinoFullMarket/CT3035";
-import CT3037 from "./CasinoFullMarket/CT3037";
-import CT3038 from "./CasinoFullMarket/CT3038";
-import CT3039 from "./CasinoFullMarket/CT3039";
-import CT3040 from "./CasinoFullMarket/CT3040";
-import CT3042 from "./CasinoFullMarket/CT3042";
-import CT3043 from "./CasinoFullMarket/CT3043";
-import CT3059 from "./CasinoFullMarket/CT3059";
-import CT990027 from "./CasinoFullMarket/CT990027";
-import CT990040 from "./CasinoFullMarket/CT990040";
-import CT1 from "./CasinoFullMarket/CT1";
 
 export { CasinoIframeContext, getCasinoIframeUrl, UniversalCasinoIframe };
 
@@ -77,9 +46,13 @@ const POPULAR_CASINO_IDS = [
   "88.0021",
 ];
 
+let popularPrefetchStarted = false;
+
 export const prefetchPopularResults = async () => {
-  for (const id of POPULAR_CASINO_IDS) {
-    if (!recentResultsCache.has(id)) {
+  if (popularPrefetchStarted) return;
+  popularPrefetchStarted = true;
+  await Promise.allSettled(
+    POPULAR_CASINO_IDS.filter((id) => !recentResultsCache.has(id)).map(async (id) => {
       try {
         const res = await axios.get(
           `https://stream.chimneysolutions.info/api/casino/results/${encodeURIComponent(id)}`,
@@ -92,49 +65,65 @@ export const prefetchPopularResults = async () => {
         ) {
           recentResultsCache.set(id, res.data.data);
         }
-      } catch (e) {
+      } catch {
         // ignore background prefetch errors
       }
-    }
-  }
+    })
+  );
 };
 
-export const prefetchCasinoComponent = () => {
-  prefetchPopularResults();
+const lazyTable = (importer) => {
+  const Comp = lazy(importer);
+  Comp.preload = importer;
+  return Comp;
 };
 
 const casinoComponents = {
-  "99.0010": CT3030,
-  "99.0030": CT3058,
-  "99.0013": CT3031,
-  "99.0019": CT3032,
-  "99.0041": CT990041,
-  "99.0022": CT990022,
-  "99.0005": CT990005,
-  "99.0007": CT3044,
-  "99.0025": CT990025,
-  "99.0001": CT3055,
-  "99.0014": CT3081,
-  "88.0021": CT8877,
-  "8877": CT8877,
-  "99.0021": CT990021,
-  "99.0018": CT3034,
-  "99.0016": CT990016,
-  "99.0027": CT990027,
-  "99.0040": CT990040,
-  "99.0046": CT990046,
-  "88.0019": CT09001,
-  "88.0020": CT09002,
-  "3033": CT3033,
-  "3035": CT3035,
-  "3037": CT3037,
-  "3038": CT3038,
-  "3039": CT3039,
-  "3040": CT3040,
-  "3042": CT3042,
-  "3043": CT3043,
-  "3059": CT3059,
-  "1": CT1,
+  "99.0010": lazyTable(() => import("./CasinoFullMarket/CT3030")),
+  "99.0030": lazyTable(() => import("./CasinoFullMarket/CT3058")),
+  "99.0013": lazyTable(() => import("./CasinoFullMarket/CT3031")),
+  "99.0019": lazyTable(() => import("./CasinoFullMarket/CT3032")),
+  "99.0041": lazyTable(() => import("./CasinoFullMarket/CT990041")),
+  "99.0022": lazyTable(() => import("./CasinoFullMarket/CT990022")),
+  "99.0005": lazyTable(() => import("./CasinoFullMarket/CT990005")),
+  "99.0007": lazyTable(() => import("./CasinoFullMarket/CT3044")),
+  "99.0025": lazyTable(() => import("./CasinoFullMarket/CT990025")),
+  "99.0001": lazyTable(() => import("./CasinoFullMarket/CT3055")),
+  "99.0014": lazyTable(() => import("./CasinoFullMarket/CT3081")),
+  "88.0021": lazyTable(() => import("./CasinoFullMarket/CT8877")),
+  "8877": lazyTable(() => import("./CasinoFullMarket/CT8877")),
+  "99.0021": lazyTable(() => import("./CasinoFullMarket/CT990021")),
+  "99.0018": lazyTable(() => import("./CasinoFullMarket/CT3034")),
+  "99.0016": lazyTable(() => import("./CasinoFullMarket/CT990016")),
+  "99.0027": lazyTable(() => import("./CasinoFullMarket/CT990027")),
+  "99.0040": lazyTable(() => import("./CasinoFullMarket/CT990040")),
+  "99.0046": lazyTable(() => import("./CasinoFullMarket/CT990046")),
+  "88.0019": lazyTable(() => import("./CasinoFullMarket/CT09001")),
+  "88.0020": lazyTable(() => import("./CasinoFullMarket/CT09002")),
+  "3033": lazyTable(() => import("./CasinoFullMarket/CT3033")),
+  "3035": lazyTable(() => import("./CasinoFullMarket/CT3035")),
+  "3037": lazyTable(() => import("./CasinoFullMarket/CT3037")),
+  "3038": lazyTable(() => import("./CasinoFullMarket/CT3038")),
+  "3039": lazyTable(() => import("./CasinoFullMarket/CT3039")),
+  "3040": lazyTable(() => import("./CasinoFullMarket/CT3040")),
+  "3042": lazyTable(() => import("./CasinoFullMarket/CT3042")),
+  "3043": lazyTable(() => import("./CasinoFullMarket/CT3043")),
+  "3059": lazyTable(() => import("./CasinoFullMarket/CT3059")),
+  "1": lazyTable(() => import("./CasinoFullMarket/CT1")),
+};
+
+export const preloadCasinoComponentById = (gameId) => {
+  const comp = casinoComponents[String(gameId || "")];
+  if (comp?.preload) {
+    comp.preload().catch(() => {});
+  }
+};
+
+export const prefetchCasinoComponent = (gameId) => {
+  if (gameId) {
+    preloadCasinoComponentById(gameId);
+  }
+  prefetchPopularResults();
 };
 
 const DiamondCasino = () => {
@@ -149,9 +138,8 @@ const DiamondCasino = () => {
   const CasinoComponent = casinoComponents[gameId];
   const dispatch = useDispatch();
   const [socketDis, setsocketDis] = useState(false);
-  const [result, setResult] = useState(null);
-  const [resultLoaded, setResultLoaded] = useState(false);
-  const [minTimerDone, setMinTimerDone] = useState(false);
+  const [result, setResult] = useState(() => recentResultsCache.get(gameId) || null);
+  const [, setResultLoaded] = useState(() => Boolean(recentResultsCache.get(gameId)?.length));
 
   const hasValidData = Boolean(
     odds?.roundId &&
@@ -165,8 +153,20 @@ const DiamondCasino = () => {
       odds?.cardsArr)
   );
 
-  const [universalLoading, setUniversalLoading] = useState(Boolean(gameId));
-  const startTimeRef = useRef(Date.now());
+  const [universalLoading, setUniversalLoading] = useState(() => {
+    if (!gameId) return false;
+    const cached = getCasinoOddsCache(gameId);
+    return !(cached && (cached?.roundId || cached?.marketArr));
+  });
+
+  // Preload card back images once so card reveals never flash broken
+  useEffect(() => {
+    if (typeof Image === "undefined") return;
+    const backPng = new Image();
+    backPng.src = "/card/0.png";
+    const backWebp = new Image();
+    backWebp.src = "/cards/0.webp";
+  }, []);
 
   // Force-fetch streaming and odds data from backend on table click / switch
   useEffect(() => {
@@ -177,25 +177,18 @@ const DiamondCasino = () => {
       return;
     }
 
-    startTimeRef.current = Date.now();
-    setUniversalLoading(true);
-
     // Strictly reset scroll to top immediately so cards open at top without getting hidden
     window.scrollTo(0, 0);
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
-    const scrollContainers = document.querySelectorAll(
-      '[style*="overflow-y: auto"], [style*="overflowY: auto"]'
-    );
-    scrollContainers.forEach((el) => {
-      el.scrollTop = 0;
-    });
 
-    // Warm-start data from memory cache if available for instant background readiness
+    // Warm-start data from memory cache if available for instant rendering
     const cachedOdds = getCasinoOddsCache(gameId);
     if (cachedOdds && (cachedOdds?.roundId || cachedOdds?.marketArr)) {
       dispatch(setDiamondCasinoOddsData({ data: cachedOdds }));
+      setUniversalLoading(false);
     } else {
+      setUniversalLoading(true);
       dispatch(resetDiamondCasinoOdds());
     }
 
@@ -218,7 +211,7 @@ const DiamondCasino = () => {
       });
     }
 
-    // Secondary force-fetch retry at 800ms if data is still pending
+    // Secondary force-fetch retry at 450ms if data is still pending
     const retryTimer = setTimeout(() => {
       if (socket && socket.connected) {
         socket.emit("subscribeToDiamondCasinoOdds", {
@@ -228,16 +221,12 @@ const DiamondCasino = () => {
           force: true,
         });
       }
-    }, 800);
+    }, 450);
 
-    // Hard fallback dismiss at 1500ms so loader never hangs
+    // Quick fallback dismiss so loader never blocks rendering
     const maxTimer = setTimeout(() => {
       setUniversalLoading(false);
-      window.scrollTo(0, 0);
-      scrollContainers.forEach((el) => {
-        el.scrollTop = 0;
-      });
-    }, 1500);
+    }, 550);
 
     return () => {
       clearTimeout(retryTimer);
@@ -245,16 +234,11 @@ const DiamondCasino = () => {
     };
   }, [gameId, dispatch]);
 
-  // Early dismissal of loader as soon as backend data is ready (smooth transition)
+  // Immediate dismissal of loader as soon as backend data arrives
   useEffect(() => {
     if (!gameId || !universalLoading) return;
     if (hasValidData) {
-      const elapsed = Date.now() - (startTimeRef.current || 0);
-      const remaining = Math.max(0, 450 - elapsed);
-      const timer = setTimeout(() => {
-        setUniversalLoading(false);
-      }, remaining);
-      return () => clearTimeout(timer);
+      setUniversalLoading(false);
     }
   }, [gameId, hasValidData, universalLoading]);
 
@@ -311,11 +295,15 @@ const DiamondCasino = () => {
   }, [gameId]);
 
   const isFetchingRef = useRef(false);
+  const fetchedRoundRef = useRef("");
 
   // Background API data fetch
-  const fetchData = useCallback(async () => {
+  const fetchData = useCallback(async (force = false) => {
     if (!gameId || isFetchingRef.current) return;
+    const roundKey = `${gameId}:${odds?.roundId || ""}`;
+    if (!force && fetchedRoundRef.current === roundKey) return;
     isFetchingRef.current = true;
+    fetchedRoundRef.current = roundKey;
     try {
       const res = await getDresult(gameId, "teen20", gameId);
       const rawResults = Array.isArray(res?.data?.data)
@@ -336,17 +324,11 @@ const DiamondCasino = () => {
       setResultLoaded(true);
       isFetchingRef.current = false;
     }
-  }, [gameId]);
+  }, [gameId, odds?.roundId]);
 
   useEffect(() => {
     if (!gameId) return;
-    fetchData();
-  }, [gameId, fetchData]);
-
-  useEffect(() => {
-    if (!gameId || !odds?.roundId) return;
-
-    fetchData();
+    fetchData(false);
   }, [gameId, odds?.roundId, fetchData]);
 
   // Re-fetch latest result from API when round suspends / timer ends
@@ -356,14 +338,24 @@ const DiamondCasino = () => {
     const status = String(odds?.status || "").toUpperCase();
     if (status === "SUSPEND" || status === "SUSPENDED" || (sec >= 0 && sec <= 25)) {
       const timer = setTimeout(() => {
-        fetchData();
+        fetchData(true);
       }, 1200);
       return () => clearTimeout(timer);
     }
   }, [gameId, odds?.leftSec, odds?.status, fetchData]);
 
+  const isDarkTable =
+    gameId === "88.0019" ||
+    gameId === "88.0020" ||
+    gameId === "88.0021" ||
+    gameId === "8877";
+
   return (
-    <>
+    <div
+      className={`w-full min-h-[calc(100vh-42px)] pb-[74px] overflow-x-hidden ${
+        isDarkTable ? "bg-black" : "bg-[#ededed]"
+      }`}
+    >
       {universalLoading && (
         <div className="fixed inset-0 z-[999999] flex flex-col items-center justify-center bg-black w-screen h-screen pointer-events-none select-none">
           <img
@@ -379,40 +371,48 @@ const DiamondCasino = () => {
         siteLayout?.layout === "gugoexchnage") && (
           <div className="w-full">
             <CasinoHeader headerColor={headerColor} />
-            <div className="h-[56px]" />
+            <div className="h-[42px]" />
           </div>
         )}
 
-
-
-      {!gameId ? (
-        <div className="text-white text-center p-6">Select a Casino Game</div>
-      ) : CasinoComponent && !error ? (
-        <CasinoIframeContext.Provider
-          value={{
-            iframeUrl: getCasinoIframeUrl(gameId),
-            gameId,
-            getIframeUrl: getCasinoIframeUrl,
-          }}
-        >
-          <CasinoComponent
-            gameId={gameId}
-            data={odds}
-            socketDis={socketDis}
-            result={result}
-            iframeUrl={getCasinoIframeUrl(gameId)}
-          />
-        </CasinoIframeContext.Provider>
-      ) : (
-        !loading &&
-        !error && (
-          <div className="text-center mt-4">
-            <p className="text-red-500">
-              This Casino Table is under maintenance.
-            </p>
-          </div>
-        )
-      )}
+      <div className="max-w-[1200px] mx-auto w-full">
+        {!gameId ? (
+          <div className="text-gray-400 text-center p-6">Select a Casino Game</div>
+        ) : CasinoComponent && !error ? (
+          <CasinoIframeContext.Provider
+            value={{
+              iframeUrl: getCasinoIframeUrl(gameId),
+              gameId,
+              getIframeUrl: getCasinoIframeUrl,
+            }}
+          >
+            <Suspense
+              fallback={
+                <div className="w-full min-h-[300px] flex items-center justify-center">
+                  <div className="w-8 h-8 border-2 border-[#0e7c47] border-t-transparent rounded-full animate-spin" />
+                </div>
+              }
+            >
+              <CasinoComponent
+                gameId={gameId}
+                data={odds}
+                socketDis={socketDis}
+                result={result}
+                iframeUrl={getCasinoIframeUrl(gameId)}
+              />
+            </Suspense>
+          </CasinoIframeContext.Provider>
+        ) : (
+          !loading &&
+          !error && (
+            <div className="text-center mt-4">
+              <p className="text-red-500">
+                This Casino Table is under maintenance.
+              </p>
+            </div>
+          )
+        )}
+      </div>
 
       {(siteLayout?.layout === "skyexchange" ||
         siteLayout?.layout === "gugoexchnage") && (
@@ -420,7 +420,7 @@ const DiamondCasino = () => {
             <Sidebar />
           </div>
         )}
-    </>
+    </div>
   );
 };
 

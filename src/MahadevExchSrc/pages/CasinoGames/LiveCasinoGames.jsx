@@ -14,6 +14,34 @@ import { useNavigate } from "react-router-dom";
 import { displayAuthModal } from "../../../redux/slices/authModalSlice";
 import { updateCasinoSlice } from "../../../redux/slices/casinoSlice";
 import { prefetchDiamondCasinoOdds } from "../../../socketClient";
+
+const preloadedLiveGames = new Set();
+const preloadLiveGameAssets = (gameId, game) => {
+  const id = String(gameId || "").trim();
+  if (!id || preloadedLiveGames.has(id)) return;
+  preloadedLiveGames.add(id);
+
+  if (game?.isNexorng || game?.companyName === "NEXORNG" || game?.menuId === "990" || NEXORNG_GAME_CODES[id]) {
+    import("../CasinoLobby").catch(() => {});
+    return;
+  }
+  if (id === "88.0022") {
+    import("../Vimaan").catch(() => {});
+    return;
+  }
+  if (id === "88.0023") {
+    import("../Balloon").catch(() => {});
+    return;
+  }
+  if (id.startsWith("99.") || id.startsWith("88.")) {
+    const parts = id.split("-");
+    const gid = parts[parts.length - 1];
+    prefetchDiamondCasinoOdds(gid);
+    import("../../../CommonComponents/DiamondCasino")
+      .then((m) => m.preloadCasinoComponentById?.(gid))
+      .catch(() => {});
+  }
+};
 import {
   ALL_NEXORNG_GAMES,
   NEXORNG_GAME_CODES,
@@ -460,22 +488,20 @@ const LiveCasinoPage = ({ tab = "all", onTabChange }) => {
             return (
               <div
                 key={game._id || gameId || i}
-                onMouseEnter={() => {
-                  if (gameId.startsWith("99.") || gameId.startsWith("88.")) {
-                    prefetchDiamondCasinoOdds(gameId);
-                  }
-                }}
+                onMouseEnter={() => preloadLiveGameAssets(gameId, game)}
+                onTouchStart={() => preloadLiveGameAssets(gameId, game)}
                 onClick={(e) => {
                   e.stopPropagation();
                   handlePlayClick(game);
                 }}
                 className="flex flex-col cursor-pointer"
               >
-                <div className="rounded-[8px] overflow-hidden h-[150px] bg-[#2a2a2a]">
+                <div className="rounded-[8px] overflow-hidden aspect-[3/4] w-full bg-[#2a2a2a]">
                   <img
                     src={game.img}
                     alt={game.name}
                     loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover"
                   />
                 </div>

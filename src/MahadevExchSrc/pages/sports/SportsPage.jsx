@@ -64,7 +64,7 @@ const SportsPage = () => {
   };
 
   return (
-    <div className="bg-[#D9D9D9] min-h-screen pb-[100px]">
+    <div className="bg-[#D9D9D9] min-h-screen pb-[100px] w-full overflow-x-hidden">
       {isSportsbook ? (
         <SportsHeader />
       ) : (
@@ -75,6 +75,7 @@ const SportsPage = () => {
         </>
       )}
 
+      <div className="max-w-[1200px] mx-auto w-full">
       {!sportLockStatus?.[sport] && (
         <div className="mt-5 relative">
           {!filteredMatches?.length ? (
@@ -118,6 +119,7 @@ const SportsPage = () => {
           )}
         </div>
       )}
+      </div>
     </div>
   );
 };

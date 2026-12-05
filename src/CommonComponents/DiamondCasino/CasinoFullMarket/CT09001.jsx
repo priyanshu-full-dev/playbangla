@@ -345,7 +345,7 @@ const CT09001 = ({ gameId = "88.0019", data, socketDis, result }) => {
   }, [diamondData, data, result, roundId, isSuspended]);
 
   return (
-    <div className="lucky09-page w-full min-h-[calc(100vh-112px)] pb-2 bg-[#000000] text-white select-none flex flex-col">
+    <div className="lucky09-page w-full min-h-[calc(100vh-106px)] pb-2 bg-[#000000] text-white select-none flex flex-col">
       {/* ================= IFRAME / WHEEL SECTION ================= */}
       <div ref={iframeWrapperRef} className="w-full bg-black relative z-20">
         <CT09001CasinoIframe

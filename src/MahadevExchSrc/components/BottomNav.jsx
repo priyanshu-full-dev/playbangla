@@ -34,7 +34,8 @@ const navItems = [
   return (
     <>
       {/* Bottom Nav */}
-      <div className="fixed bottom-0 left-0 w-full z-[999] min-h-[64px] bg-[#1a1a1a] shadow-[0_-3px_5px_rgba(0,0,0,0.5)] flex">
+      <div className="fixed bottom-0 left-0 w-full z-[999] min-h-[64px] bg-[#1a1a1a] shadow-[0_-3px_5px_rgba(0,0,0,0.5)]">
+        <div className="max-w-[1200px] mx-auto w-full flex">
         {navItems.map((item, index) => {
           const Icon = item.icon;
 
@@ -130,6 +131,7 @@ const navItems = [
             </NavLink>
           );
         })}
+        </div>
       </div>
 
 

@@ -151,7 +151,7 @@ const CT09002 = ({ gameId = "88.0020", data, socketDis, result = [] }) => {
   }, [diamondData, data]);
 
   return (
-    <div className="dreamcatcher-page w-full min-h-[calc(100vh-56px)] bg-[#000000] text-white select-none flex flex-col">
+    <div className="dreamcatcher-page w-full min-h-[calc(100vh-106px)] bg-[#000000] text-white select-none flex flex-col">
       {/* ================= IFRAME / WHEEL SECTION ================= */}
       <div ref={iframeWrapperRef} className="w-full bg-black relative z-20">
         <CT09002CasinoIframe

@@ -4,9 +4,9 @@ const RulesModal = ({ isOpen, onClose }) => {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed top-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-1">
+    <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black bg-opacity-50 p-2 sm:p-4">
       {/* Modal Card - Centered, Max Width, Responsive Padding */}
-      <div className="w-full mt-2 max-w-4xl mx-auto rounded-lg bg-white text-[#23282c] shadow-2xl overflow-hidden">
+      <div className="w-full max-w-4xl mx-auto rounded-lg bg-white text-[#23282c] shadow-2xl overflow-hidden">
         
         {/* Scrollable Content Area */}
         <div className="max-h-[72vh] overflow-y-auto p-4 md:p-6 lg:p-8">

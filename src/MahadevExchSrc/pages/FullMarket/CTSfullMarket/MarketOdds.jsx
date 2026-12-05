@@ -1,6 +1,5 @@
 // MarketOdds.jsx – All markets shown + Match Odds always at the top
 import { useDispatch, useSelector } from "react-redux";
-import { isMobile } from "react-device-detect";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ImArrowRight } from "react-icons/im";
@@ -140,11 +139,15 @@ const MarketContainer = ({
     state?.account?.bets?.length ? state.account.bets : state?.bets?.bets || [],
   );
 
-  const placedBetsInThisMarket = placedBets.filter(
-    (pb) =>
-      String(pb?.marketId || "") === String(marketId || "") &&
-      (!pb?.market || !marketName || pb.market === marketName) &&
-      (!pb?.event || !eventName || pb.event === eventName),
+  const placedBetsInThisMarket = useMemo(
+    () =>
+      placedBets.filter(
+        (pb) =>
+          String(pb?.marketId || "") === String(marketId || "") &&
+          (!pb?.market || !marketName || pb.market === marketName) &&
+          (!pb?.event || !eventName || pb.event === eventName),
+      ),
+    [placedBets, marketId, marketName, eventName],
   );
 
   return (
@@ -178,14 +181,12 @@ const MarketContainer = ({
             {/* Market Header */}
             <div className="w-full bg-[white] border-b border-[00000033]  relative z-10 text-white">
               <div className="flex items-center justify-between px-2 py-1.5 text-[11px] font-semibold">
-                <div className="text-[#7c7c7c] text-[11px] w-[65%] ">
+                <div className="text-[#7c7c7c] text-[11px] w-[55%] md:w-[30%]">
                   Min: 100 | Max: 100000
                 </div>
 
                 {/* Back Lay Labels */}
-                <div
-                  className={`flex text-[13px] ${isMobile ? "w-[42%]" : "w-[70%]"} justify-end`}
-                >
+                <div className="flex text-[13px] w-[45%] md:w-[70%] justify-end">
                   <div className="w-[50%] text-center font-extrabold text-[black]">
                     BACK
                   </div>
@@ -373,10 +374,8 @@ export const MarketRunnerContainer = ({
     ${index === marketRunners?.length - 1 ? "" : "border-b border-[#00000033]"}`}
       >
         {/* Runner Name + Placed Bet Info */}
-        <div
-          className={`flex flex-col justify-center ${isMobile ? "w-[65%]" : "w-[30%]"} pl-2`}
-        >
-          <p className="text-[14px] font-extrabold text-[#212529]">
+        <div className="flex flex-col justify-center w-[55%] md:w-[30%] pl-2 pr-1">
+          <p className="text-[13px] sm:text-[14px] font-extrabold text-[#212529] leading-tight">
             {runnerData?.runnerName || runner?.runnerName || "Unknown"}
           </p>
 
@@ -428,7 +427,7 @@ export const MarketRunnerContainer = ({
               marketStatus?.toLowerCase() !== "open")
             ? "aura-suspended"
             : ""
-            } flex gap-1 flex-grow ${isMobile ? "w-[45%]" : "w-[70%]"}`}
+            } flex gap-1 flex-grow w-[45%] md:w-[70%]`}
           data-label={
             runner?.status?.toLowerCase() !== "active" ||
               marketStatus?.toLowerCase() !== "active"

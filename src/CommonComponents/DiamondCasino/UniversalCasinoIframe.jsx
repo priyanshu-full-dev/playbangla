@@ -66,6 +66,23 @@ const UniversalCasinoIframe = ({
   const isRealUser =
     isDefinitelyRealUser || (!isDemo && (isLoggedIn || Boolean(token)));
 
+  const activeId = eventId || gameId || context?.gameId || params?.gameId;
+  const rawSrc =
+    src ||
+    iframeUrl ||
+    (context?.iframeUrl && !eventId && !gameId
+      ? context.iframeUrl
+      : activeId
+      ? getCasinoIframeUrl(activeId)
+      : context?.iframeUrl || getCasinoIframeUrl("99.0030"));
+
+  // Compute before any early return to preserve consistent hook ordering
+  const finalSrc = useMemo(() => {
+    if (!rawSrc || !isRealUser) return "";
+    const sep = rawSrc.includes("?") ? "&" : "?";
+    return `${rawSrc}${sep}_t=${Date.now()}`;
+  }, [rawSrc, isRealUser]);
+
   // Auto-correct any stale 'demo' strings in localStorage for real users
   useEffect(() => {
     if (isDefinitelyRealUser) {
@@ -99,23 +116,6 @@ const UniversalCasinoIframe = ({
       </div>
     );
   }
-
-  const activeId = eventId || gameId || context?.gameId || params?.gameId;
-  const rawSrc =
-    src ||
-    iframeUrl ||
-    (context?.iframeUrl && !eventId && !gameId
-      ? context.iframeUrl
-      : activeId
-      ? getCasinoIframeUrl(activeId)
-      : context?.iframeUrl || getCasinoIframeUrl("99.0030"));
-
-  // Ensure iframe stream URL is fresh and doesn't get stuck on stale browser cache
-  const finalSrc = useMemo(() => {
-    if (!rawSrc) return "";
-    const sep = rawSrc.includes("?") ? "&" : "?";
-    return `${rawSrc}${sep}_t=${Date.now()}`;
-  }, [rawSrc, activeId]);
 
   return (
     <iframe

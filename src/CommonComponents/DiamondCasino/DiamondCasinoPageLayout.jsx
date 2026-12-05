@@ -7,9 +7,9 @@ function DiamondCasinoPageLayout() {
     return (
         <div className="" style={{ display: "flex", flexDirection: "column" }}>
             <Header />
-            <div className='h-[56px] w-full' />
+            <div className='h-[42px] w-full' />
 
-            <div style={{ height: "100%", overflowY: "auto", paddingBottom: "100px" }}>
+            <div className='max-w-[1200px] mx-auto w-full pb-[74px]' style={{ height: "100%", overflowY: "auto" }}>
 
                 <Outlet />
             </div>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import CT990046Tv from "../CasinoIframe/CT990046Tv";
 import FullMarketCard990046 from "../FullMarketCards/FullMarketCard990046";
 import CT990046Result from "../Result/CT990046Result";
+import FixedCasinoVideo from "../FixedCasinoVideo";
 
 function getCardImage(runnerName = "") {
   const name = String(runnerName).toUpperCase().trim();
@@ -130,17 +131,14 @@ function CT990046({ gameId, data, socketDis, result, iframeUrl }) {
     <div className="w-full">
       {/* ================= CASINO TV ================= */}
 
-      <div
-        ref={iframeWrapperRef}
-        className="fixed top-[56px] left-0 right-0 z-50 bg-white"
-      >
+      <FixedCasinoVideo wrapperRef={iframeWrapperRef}>
         <CT990046Tv
           gameId={gameId}
           data={data}
           setSelfSuspend={setSelfSuspend}
           iframeUrl={iframeUrl}
         />
-      </div>
+      </FixedCasinoVideo>
 
       {/* ================= MARKETS ================= */}
 

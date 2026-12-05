@@ -8,7 +8,7 @@ const CategoryGrid = () => {
   const isEnglish = isEnglishPort();
 
   return (
-    <div className="grid grid-cols-3 gap-2.5 px-3 mt-4">
+    <div className="grid grid-cols-3 md:grid-cols-6 gap-2 sm:gap-2.5 px-3 mt-4">
       {categories.map((item, i) => (
         <CategoryCard
           key={i}

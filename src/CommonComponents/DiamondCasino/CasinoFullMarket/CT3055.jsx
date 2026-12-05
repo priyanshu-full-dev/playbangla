@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import CT3055CasinoIframe from "../CasinoIframe/CT3055";
 import FullMarketCard3055 from "../FullMarketCards/FullMarketCard3055";
 import CT3055Result from "../Result/CT3055Result";
+import FixedCasinoVideo from "../FixedCasinoVideo";
 
 function CT3055({
   gameId,
@@ -225,17 +226,14 @@ function CT3055({
           CASINO TV
       ===================================================== */}
 
-      <div
-        ref={iframeWrapperRef}
-        className="fixed top-[56px] left-0 right-0 z-50 bg-white"
-      >
+      <FixedCasinoVideo wrapperRef={iframeWrapperRef}>
         <CT3055CasinoIframe
           gameId={gameId}
           data={data}
           setSelfSuspend={setSelfSuspend}
           iframeUrl={iframeUrl}
         />
-      </div>
+      </FixedCasinoVideo>
 
       {/* =====================================================
           MARKETS

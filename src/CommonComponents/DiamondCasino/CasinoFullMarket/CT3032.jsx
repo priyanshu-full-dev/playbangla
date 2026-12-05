@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import CT3032CasinoIframe from "../CasinoIframe/CT3032";
+import FixedCasinoVideo, { useIframeHeight } from "../FixedCasinoVideo";
 
 import FullMarketCards3 from "../FullMarketCards/FullMarketCard3";
 
@@ -10,6 +11,7 @@ function CT3032({ gameId, data, socketDis, result, iframeUrl }) {
   const [showDt20, setShowDt20] = useState(false);
   const [roundId, setRoundId] = useState(null);
   const [selfSuspend, setSelfSuspend] = useState(false);
+  const { iframeWrapperRef, iframeHeight } = useIframeHeight();
 
   const defaultCardProps = {
     layout: "col",
@@ -77,30 +79,34 @@ function CT3032({ gameId, data, socketDis, result, iframeUrl }) {
   return (
     <div className="w-full">
       {/* Iframe */}
-      <CT3032CasinoIframe
-        gameId={gameId}
-        data={data}
-        setSelfSuspend={(bool) => setSelfSuspend(bool)}
-        iframeUrl={iframeUrl}
-      />
+      <FixedCasinoVideo wrapperRef={iframeWrapperRef}>
+        <CT3032CasinoIframe
+          gameId={gameId}
+          data={data}
+          setSelfSuspend={(bool) => setSelfSuspend(bool)}
+          iframeUrl={iframeUrl}
+        />
+      </FixedCasinoVideo>
 
       {/* Market Groups */}
-      {groupedOptions.map(
-        (group, idx) =>
-          group.options?.length > 0 && (
-            <FullMarketCards3
-              key={idx}
-              title={group.title}
-              options={group.options}
-              min={group.min}
-              max={group.max}
-              {...defaultCardProps}
-              eventId={gameId}
-              eventNames={"20-20 Dragon Tiger"}
-              isSuspended={isSuspended}
-            />
-          ),
-      )}
+      <div style={{ paddingTop: `${iframeHeight + 2}px` }}>
+        {groupedOptions.map(
+          (group, idx) =>
+            group.options?.length > 0 && (
+              <FullMarketCards3
+                key={idx}
+                title={group.title}
+                options={group.options}
+                min={group.min}
+                max={group.max}
+                {...defaultCardProps}
+                eventId={gameId}
+                eventNames={"20-20 Dragon Tiger"}
+                isSuspended={isSuspended}
+              />
+            ),
+        )}
+      </div>
 
       {/* Recent Results */}
       {/* {Array.isArray(data?.result) && data?.result?.length > 0 && (

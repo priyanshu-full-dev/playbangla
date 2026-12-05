@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import CT3058CasinoIframe from "../CasinoIframe/CT3058";
 import FullMarketCards from "../FullMarketCards/FullMarketCards";
 import Lucky7 from "../Result/Lucky7";
+import FixedCasinoVideo from "../FixedCasinoVideo";
 
 function CT3058({ gameId, data, socketDis, result, iframeUrl }) {
 
@@ -102,10 +103,7 @@ const isSuspended =
 
   return (
     <div className="w-full">
-      <div
-        ref={iframeWrapperRef}
-        className="fixed top-[56px] left-0 right-0 z-50 bg-white"
-      >
+      <FixedCasinoVideo wrapperRef={iframeWrapperRef}>
         {/* Casino Game */}
         <CT3058CasinoIframe
           gameId={gameId}
@@ -114,7 +112,7 @@ const isSuspended =
           winner={result?.[0]?.winner}
           iframeUrl={iframeUrl}
         />
-      </div>
+      </FixedCasinoVideo>
       <div style={{ paddingTop: `${iframeHeight + 2}px` }}>
         {groupedOptions.map(
           (group, idx) =>

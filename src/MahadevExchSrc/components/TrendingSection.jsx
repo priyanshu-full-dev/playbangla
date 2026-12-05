@@ -20,6 +20,34 @@ import {
   updateUserCasinoBalance,
 } from "../../redux/slices/userSlice";
 import { prefetchDiamondCasinoOdds } from "../../socketClient";
+
+const preloadedGames = new Set();
+const preloadGameAssets = (gameId, game) => {
+  const id = String(gameId || "");
+  if (!id || preloadedGames.has(id)) return;
+  preloadedGames.add(id);
+
+  if (game?.isNexorng || game?.companyName === "NEXORNG" || game?.menuId === "990" || NEXORNG_GAME_CODES[id]) {
+    import("../pages/CasinoLobby").catch(() => {});
+    return;
+  }
+  if (id === "88.0022") {
+    import("../pages/Vimaan").catch(() => {});
+    return;
+  }
+  if (id === "88.0023") {
+    import("../pages/Balloon").catch(() => {});
+    return;
+  }
+  if (id.startsWith("99.") || id.startsWith("88.")) {
+    const parts = id.split("-");
+    const gid = parts[parts.length - 1];
+    prefetchDiamondCasinoOdds(gid);
+    import("../../CommonComponents/DiamondCasino")
+      .then((m) => m.preloadCasinoComponentById?.(gid))
+      .catch(() => {});
+  }
+};
 import {
   NEXORNG_GAME_CODES,
   getNexorngGameCode,
@@ -272,9 +300,10 @@ const TrendingSection = ({ title, id, games = [] }) => {
                 <SwiperSlide key={game._id || gameId || i} className="!w-[126px]">
                   <div
                     onMouseEnter={() => {
-                      if (gameId.startsWith("99.") || gameId.startsWith("88.")) {
-                        prefetchDiamondCasinoOdds(gameId);
-                      }
+                      if (!game?.isComingSoon) preloadGameAssets(gameId, game);
+                    }}
+                    onTouchStart={() => {
+                      if (!game?.isComingSoon) preloadGameAssets(gameId, game);
                     }}
                     onClick={(e) => {
                       e.stopPropagation();
@@ -287,6 +316,7 @@ const TrendingSection = ({ title, id, games = [] }) => {
                         src={gameImg}
                         alt={game.name || game.eventName || "Casino Game"}
                         loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover"
                       />
                     </div>

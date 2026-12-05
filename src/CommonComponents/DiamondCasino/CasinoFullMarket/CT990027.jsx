@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import CT990027Tv from "../CasinoIframe/CT990027Tv";
 import FullMarketCard990027 from "../FullMarketCards/FullMarketCard990027";
 import CT990027Result from "../Result/CT990027Result";
+import FixedCasinoVideo from "../FixedCasinoVideo";
 
 function CT990027({ gameId = "99.0027", data, socketDis, result, iframeUrl }) {
   const [selectedResult, setSelectedResult] = useState(null);
@@ -170,10 +171,7 @@ function CT990027({ gameId = "99.0027", data, socketDis, result, iframeUrl }) {
   return (
     <div className="w-full bg-[#efefef]">
       {/* Fixed TV + Player Cards + 1..6 Selector Bar */}
-      <div
-        ref={iframeWrapperRef}
-        className="fixed top-[56px] left-0 right-0 z-50 bg-black"
-      >
+      <FixedCasinoVideo wrapperRef={iframeWrapperRef}>
         <CT990027Tv
           gameId={gameId}
           data={data}
@@ -182,7 +180,7 @@ function CT990027({ gameId = "99.0027", data, socketDis, result, iframeUrl }) {
           selectedPlayer={selectedPlayer}
           onSelectPlayer={setSelectedPlayer}
         />
-      </div>
+      </FixedCasinoVideo>
 
       {/* Scrollable Markets & Recent Results */}
       <div style={{ paddingTop: `${iframeHeight + 2}px` }}>

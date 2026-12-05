@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import CT990040Tv from "../CasinoIframe/CT990040Tv";
 import FullMarketCard990040 from "../FullMarketCards/FullMarketCard990040";
 import CT990040Result from "../Result/CT990040Result";
+import FixedCasinoVideo from "../FixedCasinoVideo";
 
 function CT990040({ gameId = "99.0040", data, socketDis, result, iframeUrl }) {
   const [selectedResult, setSelectedResult] = useState(null);
@@ -89,17 +90,14 @@ function CT990040({ gameId = "99.0040", data, socketDis, result, iframeUrl }) {
   return (
     <div className="w-full min-h-[60vh] bg-[#efefef]">
       {/* Fixed TV Iframe */}
-      <div
-        ref={iframeWrapperRef}
-        className="fixed top-[56px] left-0 right-0 z-50 bg-black"
-      >
+      <FixedCasinoVideo wrapperRef={iframeWrapperRef}>
         <CT990040Tv
           gameId={gameId}
           data={data}
           setSelfSuspend={(bool) => setSelfSuspend(bool)}
           iframeUrl={iframeUrl}
         />
-      </div>
+      </FixedCasinoVideo>
 
       {/* Markets (currently empty) & Recent Results */}
       <div style={{ paddingTop: `${iframeHeight + 2}px` }}>
@@ -112,7 +110,7 @@ function CT990040({ gameId = "99.0040", data, socketDis, result, iframeUrl }) {
         />
 
         {Array.isArray(recentResults) && recentResults.length > 0 && (
-          <div className="bg-black h-[42px] px-2.5 flex items-center w-full select-none overflow-hidden">
+          <div className="bg-black h-[42px] px-2.5 flex items-center w-full mt-1 select-none overflow-hidden">
             <p className="text-white font-bold text-[14px] sm:text-[15px] whitespace-nowrap shrink-0 pr-2.5">
               Recent Result
             </p>

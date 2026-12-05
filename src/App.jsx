@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useRef, Suspense } from "react";
+import { useEffect, useMemo, useRef, Suspense } from "react";
 
 import { RouterProvider } from "react-router-dom";
 import { useDispatch } from "react-redux";
@@ -17,17 +17,6 @@ import "./App.css";
 
 import { MahadevExchRouter } from "./MahadevExchSrc/MahadevExchRoutes";
 import Loader from "./MahadevExchSrc/components/Loader/Loader";
-
-/* =========================================================
-   ROUTER LOADERS
-========================================================= */
-
-const routerLoaders = {
-  playbangla: () =>
-    import("./MahadevExchSrc/MahadevExchRoutes").then(
-      (module) => module.MahadevExchRouter,
-    ),
-};
 
 /* =========================================================
    NORMALIZE SITE DETAILS
@@ -110,24 +99,6 @@ const App = () => {
   const mountedRef = useRef(true);
 
   /* ---------------------------------------------------------
-     SITE DETAILS FROM LOCAL STORAGE
-  --------------------------------------------------------- */
-
-  const [siteDetails, setSiteDetailsState] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem("siteDetails")) || {};
-    } catch {
-      return {};
-    }
-  });
-
-  /* ---------------------------------------------------------
-     SELECTED ROUTER
-  --------------------------------------------------------- */
-
-  const [SelectedRouter, setSelectedRouter] = useState(null);
-
-  /* ---------------------------------------------------------
      DOMAIN
   --------------------------------------------------------- */
 
@@ -151,51 +122,6 @@ const App = () => {
 
     return "jalwa.biz";
   }, []);
-
-  /* =========================================================
-     LOAD ROUTER USING siteDetails.layout
-  ========================================================= */
-
-  useEffect(() => {
-    let active = true;
-
-    const loadRouter = async () => {
-      const searchParams = new URLSearchParams(window.location.search);
-      const urlLayout =
-        searchParams.get("project") || searchParams.get("layout");
-      const layout = urlLayout || siteDetails?.layout;
-
-      if (!layout) {
-        return;
-      }
-
-      try {
-        const normalizedLayout = String(layout).toLowerCase().trim();
-
-        const loader = routerLoaders[normalizedLayout];
-
-        if (!loader) {
-          console.warn("No router found for layout:", normalizedLayout);
-
-          return;
-        }
-
-        const router = await loader();
-
-        if (active && router) {
-          setSelectedRouter(router);
-        }
-      } catch (error) {
-        console.error("Router preload failed:", error);
-      }
-    };
-
-    loadRouter();
-
-    return () => {
-      active = false;
-    };
-  }, [domainName, siteDetails?.layout]);
 
   /* =========================================================
      FETCH SITE META DATA
@@ -234,40 +160,17 @@ const App = () => {
 
         if (details && mountedRef.current) {
           /* ---------------------------------------------
-             Redux
+             Redux & Local Storage
           --------------------------------------------- */
 
           dispatch(setSiteDetails(details));
-
-          /* ---------------------------------------------
-             Local State
-          --------------------------------------------- */
-
-          setSiteDetailsState(details);
-
-          /* ---------------------------------------------
-             Local Storage
-          --------------------------------------------- */
-
           localStorage.setItem("siteDetails", JSON.stringify(details));
-
-          /* ---------------------------------------------
-             PRELOAD ROUTER
-          --------------------------------------------- */
-
-          const layout = details?.layout?.toLowerCase()?.trim();
-
-          if (layout && routerLoaders[layout]) {
-            routerLoaders[layout]().catch((error) => {
-              console.error("Router preload error:", error);
-            });
-          }
 
           /* ---------------------------------------------
              META DATA
           --------------------------------------------- */
 
-          await fetchSiteMetaData(details?._id);
+          void fetchSiteMetaData(details?._id);
 
           /* ---------------------------------------------
              META PIXEL
@@ -315,9 +218,6 @@ const App = () => {
 
           if (details && active) {
             dispatch(setSiteDetails(details));
-
-            setSiteDetailsState(details);
-
             localStorage.setItem("siteDetails", JSON.stringify(details));
           }
         } catch (error) {

@@ -121,35 +121,37 @@ export default function Rules() {
   };
 
   return (
-    <div className="bg-gray p-2">
-      <div className="mb-4 flex justify-between items-center">
-        <h1 className="text-2xl font-bold">Rules</h1>
-        <div>
-          <button
-            className={`px-4 py-2 ${language === 'english' ? 'bg-lightblue text-white' : 'bg-gray-300'}`}
-            onClick={() => setLanguage('english')}
-          >
-            English
-          </button>
-          <button
-            className={`px-4 py-2 ${language === 'hindi' ? 'bg-lightblue text-white' : 'bg-gray-300'}`}
-            onClick={() => setLanguage('hindi')}
-          >
-            Hindi
-          </button>
-        </div>
-      </div>
-      <div className="bg-white p-4 rounded-lg shadow-md h-[600px] overflow-y-auto">
-        {rulesData[language].map((section, index) => (
-          <div key={index} className="mb-6">
-            <h2 className="text-md font-semibold mb-2">{section.title}</h2>
-            <ol className="list-decimal list-inside text-sm">
-              {section.rules.map((rule, ruleIndex) => (
-                <li key={ruleIndex} className="mb-2">{rule}</li>
-              ))}
-            </ol>
+    <div className="bg-gray min-h-screen p-3 sm:p-6 pb-24">
+      <div className="max-w-4xl mx-auto w-full">
+        <div className="mb-4 flex flex-wrap justify-between items-center gap-2">
+          <h1 className="text-xl sm:text-2xl font-bold">Rules</h1>
+          <div className="flex rounded overflow-hidden">
+            <button
+              className={`px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold ${language === 'english' ? 'bg-lightblue text-white' : 'bg-gray-300'}`}
+              onClick={() => setLanguage('english')}
+            >
+              English
+            </button>
+            <button
+              className={`px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold ${language === 'hindi' ? 'bg-lightblue text-white' : 'bg-gray-300'}`}
+              onClick={() => setLanguage('hindi')}
+            >
+              Hindi
+            </button>
           </div>
-        ))}
+        </div>
+        <div className="bg-white p-3 sm:p-5 rounded-lg shadow-md max-h-[75vh] overflow-y-auto">
+          {rulesData[language].map((section, index) => (
+            <div key={index} className="mb-6">
+              <h2 className="text-sm sm:text-md font-semibold mb-2">{section.title}</h2>
+              <ol className="list-decimal list-inside text-xs sm:text-sm leading-relaxed space-y-2">
+                {section.rules.map((rule, ruleIndex) => (
+                  <li key={ruleIndex}>{rule}</li>
+                ))}
+              </ol>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

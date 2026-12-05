@@ -214,6 +214,8 @@ const Home = () => {
   /* ---------------- FETCH CASINO LIST (UNIVERSE LIVE METADATA) ---------------- */
 
   useEffect(() => {
+    if (Array.isArray(casinoApiData) && casinoApiData.length > 0) return;
+
     const fetchCasinoList = async () => {
       try {
         let res = await axios.get(
@@ -228,14 +230,16 @@ const Home = () => {
           data = res?.data || [];
         }
 
-        dispatch(updateCasinoSlice({ casinoApiData: data }));
+        if (Array.isArray(data) && data.length > 0) {
+          dispatch(updateCasinoSlice({ casinoApiData: data }));
+        }
       } catch (error) {
         console.error("Error fetching casino list:", error);
       }
     };
 
     fetchCasinoList();
-  }, [domainId, dispatch]);
+  }, [domainId, casinoApiData, dispatch]);
 
   const nexorngGames = useMemo(
     () =>
@@ -311,7 +315,8 @@ const Home = () => {
   /* ---------------- UI ---------------- */
 
   return (
-    <div className="bg-[#1a1a1a] min-h-screen pb-20">
+    <div className="bg-[#1a1a1a] min-h-screen pb-20 w-full overflow-x-hidden">
+      <div className="max-w-[1200px] mx-auto w-full">
       <Navbar />
 
       <BannerSlider images={GAME_PROMO_BANNERS} />
@@ -362,6 +367,7 @@ const Home = () => {
         id="nexorng-cards"
         games={cardDiceNexorngGames}
       />
+      </div>
     </div>
   );
 };

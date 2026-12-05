@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import CT3081Result from "../Result/CT3081Result";
 import CT3081CasinoIframe from "../CasinoIframe/CT3081";
 import FullMarketCard3081 from "../FullMarketCards/FullMarketCard3081";
+import FixedCasinoVideo, { useIframeHeight } from "../FixedCasinoVideo";
 
 function getWinnerLabel(item) {
   const raw = String(
@@ -40,6 +41,7 @@ function CT3081({ gameId, data, socketDis, result, iframeUrl }) {
   const [selectedResult, setSelectedResult] = useState(null);
   const [showLucky7, setShowLucky7] = useState(false);
   const [selfSuspend, setSelfSuspend] = useState(true);
+  const { iframeWrapperRef, iframeHeight } = useIframeHeight();
 
   const rootData =
     data?.diamondCasinoOdds ||
@@ -66,16 +68,16 @@ function CT3081({ gameId, data, socketDis, result, iframeUrl }) {
   return (
     <div className="relative w-full">
       {/* Game video/iframe surface */}
-      <div className="relative w-full h-full overflow-hidden">
+      <FixedCasinoVideo wrapperRef={iframeWrapperRef}>
         <CT3081CasinoIframe
           gameId={gameId}
           data={data}
           setSelfSuspend={(bool) => setSelfSuspend(bool)}
           iframeUrl={iframeUrl}
         />
-      </div>
+      </FixedCasinoVideo>
 
-      <div className="px-1">
+      <div className="px-1" style={{ paddingTop: `${iframeHeight + 2}px` }}>
         <FullMarketCard3081
           eventId={gameId}
           eventNames="diamondcasino"

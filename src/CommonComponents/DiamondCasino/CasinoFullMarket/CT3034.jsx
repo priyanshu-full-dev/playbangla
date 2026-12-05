@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect, useRef } from "react";
 import FullMarketCards3034 from "../FullMarketCards/FullMarketCard3034";
 import CT3034CasinoIframe from "../CasinoIframe/CT3034";
 import DT202 from "../Result/DT202";
+import FixedCasinoVideo from "../FixedCasinoVideo";
 
 function CT3034({ gameId, data, socketDis, result, iframeUrl }) {
   const [selectedResult, setSelectedResult] = useState(null);
@@ -102,17 +103,14 @@ function CT3034({ gameId, data, socketDis, result, iframeUrl }) {
 
   return (
     <div className="relative w-full">
-      <div
-        ref={iframeWrapperRef}
-        className="fixed top-[56px] left-0 right-0 z-50 bg-white"
-      >
+      <FixedCasinoVideo wrapperRef={iframeWrapperRef}>
         <CT3034CasinoIframe
           gameId={gameId}
           data={data}
           setSelfSuspend={(bool) => setSelfSuspend(bool)}
           iframeUrl={iframeUrl}
         />
-      </div>
+      </FixedCasinoVideo>
 
       {/* Dynamic Markets */}
       <div style={{ paddingTop: `${iframeHeight + 2}px` }}>

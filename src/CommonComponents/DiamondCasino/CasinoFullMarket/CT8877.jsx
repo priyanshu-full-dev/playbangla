@@ -617,7 +617,7 @@ function CT8877({ gameId = "88.0021", data, result }) {
   }, [locked, diamondData, gameData]);
 
   return (
-    <div className="bg-black text-white !-mb-[50px] h-[100vh]">
+    <div className="bg-black text-white w-full min-h-[calc(100vh-106px)]">
       <div className="w-full bg-black overflow-hidden relative">
         <div className="relative bg-black flex flex-col justify-between">
           <Timer

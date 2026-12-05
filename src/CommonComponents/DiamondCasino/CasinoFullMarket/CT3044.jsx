@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import FullMarketCards3044 from "../FullMarketCards/FullMarketCard3044";
 import CT3044CasinoIframe from "../CasinoIframe/CT3044";
 import PokerOneDay from "../Result/PokerOneDay";
+import FixedCasinoVideo from "../FixedCasinoVideo";
 import { selectSiteTopHeaderColor } from "../../../utils/helper/commonSelectors";
 import { useSelector } from "react-redux";
 
@@ -82,10 +83,7 @@ function CT3044({ gameId, data, socketDis, result, iframeUrl }) {
   return (
     <div className="w-full">
       {/* Fixed Iframe */}
-      <div
-        ref={iframeWrapperRef}
-        className="fixed top-[56px] left-0 right-0 z-50 bg-white"
-      >
+      <FixedCasinoVideo wrapperRef={iframeWrapperRef}>
         <CT3044CasinoIframe
           gameId={gameId}
           data={data}
@@ -93,11 +91,11 @@ function CT3044({ gameId, data, socketDis, result, iframeUrl }) {
           iframeUrl={iframeUrl}
         />
 
-        <div class="uc-poker-markets-scroll">
-          <div class="pokerMarkets" id="marketScroll">
-            <div class="poker-con">
-              <div class="row">
-                <div class="col-6 playerA">
+        <div className="uc-poker-markets-scroll bg-white">
+          <div className="pokerMarkets" id="marketScroll">
+            <div className="poker-con">
+              <div className="row">
+                <div className="col-6 playerA">
                   <span
                     style={{
                       background: `linear-gradient(180deg, ${
@@ -109,18 +107,23 @@ function CT3044({ gameId, data, socketDis, result, iframeUrl }) {
                     PLAYER A
                   </span>
                 </div>
-                <div class="col-6 playerB">
-                  <span  style={{
+                <div className="col-6 playerB">
+                  <span
+                    style={{
                       background: `linear-gradient(180deg, ${
                         TopHeaderColor?.start || "#045662"
                       }, ${TopHeaderColor?.end || "#045662"})`,
-                    }} className="!text-[black]">PLAYER B</span>
+                    }}
+                    className="!text-[black]"
+                  >
+                    PLAYER B
+                  </span>
                 </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
+      </FixedCasinoVideo>
 
       {/* Dynamic Space */}
       <div style={{ paddingTop: `${iframeHeight + 2}px` }}>

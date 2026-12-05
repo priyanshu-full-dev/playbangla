@@ -1,6 +1,5 @@
 import { useDispatch, useSelector } from "react-redux";
 import { BsInfoCircleFill } from "react-icons/bs";
-import { isMobile } from "react-device-detect";
 import useGetMarketNameByMarketId from "../../../../CommonComponents/useGetMarketNameByMarketId";
 import { useCallback, useMemo, useState } from "react";
 import { CiCircleMinus, CiCirclePlus } from "react-icons/ci";
@@ -46,7 +45,13 @@ function BookMakerOdds() {
     <div className="w-full flex flex-col">
       {Array.isArray(marketoddsData) &&
         marketoddsData?.map((market, i) => {
-          return <MarketContainer market={market} markets={markets} />;
+          return (
+            <MarketContainer
+              key={market?.marketId || i}
+              market={market}
+              markets={markets}
+            />
+          );
         })}
     </div>
   );
@@ -74,11 +79,15 @@ const MarketContainer = ({ market, markets }) => {
   const placedBets = useSelector((state) =>
     state?.account?.bets?.length ? state.account.bets : state?.bets?.bets || [],
   );
-  const placedBetsInThisMarket = placedBets.filter(
-    (pb) =>
-      String(pb?.marketId || "") === String(marketId || "") &&
-      (!pb?.market || !marketName || pb.market === marketName) &&
-      (!pb?.event || !eventName || pb.event === eventName),
+  const placedBetsInThisMarket = useMemo(
+    () =>
+      placedBets.filter(
+        (pb) =>
+          String(pb?.marketId || "") === String(marketId || "") &&
+          (!pb?.market || !marketName || pb.market === marketName) &&
+          (!pb?.event || !eventName || pb.event === eventName),
+      ),
+    [placedBets, marketId, marketName, eventName],
   );
 
   return (
@@ -116,14 +125,12 @@ const MarketContainer = ({ market, markets }) => {
             {/* Market Header */}
             <div className="w-full bg-[white] border-b border-[00000033]  relative z-10 text-white">
               <div className="flex items-center justify-between px-2 py-1.5 text-[11px] font-semibold">
-                <div className="text-[#7c7c7c] text-[11px] w-[65%] ">
+                <div className="text-[#7c7c7c] text-[11px] w-[55%] md:w-[30%]">
                   Min: 100 | Max: 100000
                 </div>
 
                 {/* Back Lay Labels */}
-                <div
-                  className={`flex text-[13px] ${isMobile ? "w-[42%]" : "w-[70%]"} justify-end`}
-                >
+                <div className="flex text-[13px] w-[45%] md:w-[70%] justify-end">
                   <div className="w-[50%] text-center font-extrabold text-[black]">
                     BACK
                   </div>
@@ -146,6 +153,7 @@ const MarketContainer = ({ market, markets }) => {
 
               return (
                 <MarketRunnerContainer
+                  key={runner?.selectionId || index}
                   placedBetsInThisMarket={placedBetsInThisMarket}
                   marketName={marketName}
                   marketId={marketId}
@@ -258,11 +266,8 @@ export const MarketRunnerContainer = ({
     ${index === marketRunners?.length - 1 ? "" : "border-b border-[#00000033]"}`}
       >
         {/* Runner Column */}
-        <div
-          className={`flex flex-col justify-center w-[${isMobile ? "65%" : "30%"
-            }] pl-2 pr-1 py-1`}
-        >
-          <p className="text-[14px] font-extrabold text-[#212529]">
+        <div className="flex flex-col justify-center w-[55%] md:w-[30%] pl-2 pr-1 py-1">
+          <p className="text-[13px] sm:text-[14px] font-extrabold text-[#212529] leading-tight">
             {runnerData?.runnerName || runner?.runner || "unknown"}
           </p>
           {/* {activeBet && newCalc && <p className={`flex flex-row items-center text-[10px] font-semibold ${newCalc>0 ? "text-green-600": "text-red-500"}`}> <span> <ImArrowRight className='mr-1' /> </span> {Math.abs(newCalc)} </p>} */}
@@ -306,34 +311,30 @@ export const MarketRunnerContainer = ({
         {/* MarketCell Column */}
 
         <div
-          className={`p-1.5 pr-2  ${(runner?.status || "").toLowerCase() != "active" ? "aura-suspended" : ""
-            } flex gap-1 flex-grow w-[${isMobile ? "45%" : "70%"}]`}
+          className={`p-1.5 pr-2 ${(runner?.status || "").toLowerCase() != "active" ? "aura-suspended" : ""
+            } flex gap-1 flex-grow w-[45%] md:w-[70%]`}
           data-label={
             (runner?.status || "").toLowerCase() != "active"
               ? runner?.status || "Suspended"
               : ""
           }
         >
-          {!isMobile && (
-            <MarketCell
-              handleMarketCellClick={handleMarketCellClick}
-              price={runner?.ex?.availableToBack?.[2]?.price}
-              size={runner?.ex?.availableToBack?.[2]?.size}
-              bgColor="#8ec5fe"
-              hideOnMobile
-              betType="Back"
-            />
-          )}
-          {!isMobile && (
-            <MarketCell
-              handleMarketCellClick={handleMarketCellClick}
-              price={runner?.ex?.availableToBack?.[1]?.price}
-              size={runner?.ex?.availableToBack?.[1]?.size}
-              bgColor="#8ec5fe"
-              hideOnMobile
-              betType="Back"
-            />
-          )}
+          <MarketCell
+            handleMarketCellClick={handleMarketCellClick}
+            price={runner?.ex?.availableToBack?.[2]?.price}
+            size={runner?.ex?.availableToBack?.[2]?.size}
+            bgColor="#8ec5fe"
+            hideOnMobile
+            betType="Back"
+          />
+          <MarketCell
+            handleMarketCellClick={handleMarketCellClick}
+            price={runner?.ex?.availableToBack?.[1]?.price}
+            size={runner?.ex?.availableToBack?.[1]?.size}
+            bgColor="#8ec5fe"
+            hideOnMobile
+            betType="Back"
+          />
           <MarketCell
             handleMarketCellClick={handleMarketCellClick}
             price={runner?.ex?.availableToBack?.[0]?.price}
@@ -348,37 +349,24 @@ export const MarketRunnerContainer = ({
             bgColor="#ffa0d0"
             betType="Lay"
           />
-          {!isMobile && (
-            <MarketCell
-              handleMarketCellClick={handleMarketCellClick}
-              price={runner?.ex?.availableToLay?.[1]?.price}
-              size={runner?.ex?.availableToLay?.[1]?.size}
-              bgColor="#ffa0d0"
-              hideOnMobile
-              betType="Lay"
-            />
-          )}
-          {!isMobile && (
-            <MarketCell
-              handleMarketCellClick={handleMarketCellClick}
-              price={runner?.ex?.availableToLay?.[2]?.price}
-              size={runner?.ex?.availableToLay?.[2]?.size}
-              bgColor="#ffa0d0"
-              hideOnMobile
-              betType="Lay"
-            />
-          )}
+          <MarketCell
+            handleMarketCellClick={handleMarketCellClick}
+            price={runner?.ex?.availableToLay?.[1]?.price}
+            size={runner?.ex?.availableToLay?.[1]?.size}
+            bgColor="#ffa0d0"
+            hideOnMobile
+            betType="Lay"
+          />
+          <MarketCell
+            handleMarketCellClick={handleMarketCellClick}
+            price={runner?.ex?.availableToLay?.[2]?.price}
+            size={runner?.ex?.availableToLay?.[2]?.size}
+            bgColor="#ffa0d0"
+            hideOnMobile
+            betType="Lay"
+          />
         </div>
       </div>
-
-      <PlaceBet
-        sportName={sportsMapping[sportId]}
-        sportId={sportId}
-        competitionId={competitionId}
-        marketId={marketId}
-        selectionId={runner.selectionId}
-        selectedOdds={selfSelectedOdds}
-      />
 
       <PlaceBet
         sportName={sportsMapping[sportId]}

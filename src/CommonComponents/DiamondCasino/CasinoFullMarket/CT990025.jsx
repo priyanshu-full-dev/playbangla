@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import CT990025Result from "../Result/CT990025Result";
 import FullMarketCardAndarBahar990025 from "../FullMarketCards/FullMarketCard990025";
 import CT990025Tv from "../CasinoIframe/CT990025Tv";
+import FixedCasinoVideo from "../FixedCasinoVideo";
 
 const getWinnerLabel = (item) => {
   const raw = String(
@@ -92,9 +93,9 @@ function CT990025({ gameId, data, socketDis, result, iframeUrl }) {
 
   return (
     <div className="w-full bg-[#ededed]">
-      <div ref={iframeWrapperRef} className="fixed top-[56px] left-0 right-0 z-50 bg-white">
+      <FixedCasinoVideo wrapperRef={iframeWrapperRef}>
         <CT990025Tv gameId={gameId} data={data} setSelfSuspend={(bool) => setSelfSuspend(bool)} iframeUrl={iframeUrl} />
-      </div>
+      </FixedCasinoVideo>
 
       <div style={{ paddingTop: `${iframeHeight + 2}px` }}>
         <FullMarketCardAndarBahar990025

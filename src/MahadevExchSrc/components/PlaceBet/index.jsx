@@ -368,15 +368,16 @@ const BetBox = (props) => {
         {/* BODY */}
         <div className="bg-[white] p-3">
           {/* ODDS + STAKE */}
-          <div className="flex items-center justify-between gap-4 mb-3">
+          <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-4 mb-3">
             {/* ODDS */}
-            <div className="flex items-center gap-2 bg-gray-100 px-2 py-1 rounded">
-              <span className="text-[12px] font-semibold text-gray-700">
+            <div className="flex items-center gap-1.5 sm:gap-2 bg-gray-100 px-2 py-1 rounded flex-1 min-w-0 justify-between sm:justify-start">
+              <span className="text-[11px] sm:text-[12px] font-semibold text-gray-700 shrink-0">
                 Odds
               </span>
 
+              <div className="flex items-center gap-1">
               <button
-                className="bg-red-500 hover:bg-red-600 text-white w-[28px] h-[28px] flex justify-center items-center rounded text-[16px] font-bold"
+                className="bg-red-500 hover:bg-red-600 text-white w-[26px] h-[26px] sm:w-[28px] sm:h-[28px] flex justify-center items-center rounded text-[16px] font-bold shrink-0"
                 // onClick={() =>
                 //   setBetPrice((prev) => decrementValue(Number(prev)))
                 // }
@@ -388,22 +389,23 @@ const BetBox = (props) => {
                 type="number"
                 value={acceptAnyOdds? liveOdds: selectedOdds}
                 onChange={(e) => setBetPrice(Number(e.target.value))}
-                className="w-[80px] h-[28px] text-center border border-gray-300 rounded bg-white text-[13px] font-semibold focus:outline-none focus:border-blue-400"
+                className="w-[56px] sm:w-[80px] h-[28px] text-center border border-gray-300 rounded bg-white text-[13px] font-semibold focus:outline-none focus:border-blue-400"
               />
 
               <button
-                className="bg-green-500 hover:bg-green-600 text-white w-[28px] h-[28px] flex justify-center items-center rounded text-[16px] font-bold"
+                className="bg-green-500 hover:bg-green-600 text-white w-[26px] h-[26px] sm:w-[28px] sm:h-[28px] flex justify-center items-center rounded text-[16px] font-bold shrink-0"
                 // onClick={() =>
                 //   setBetPrice((prev) => incrementValue(Number(prev)))
                 // }
               >
                 +
               </button>
+              </div>
             </div>
 
             {/* STAKE */}
-            <div className="flex items-center gap-2 bg-gray-100 px-2 py-1 rounded">
-              <span className="text-[12px] font-semibold text-gray-700">
+            <div className="flex items-center gap-1.5 sm:gap-2 bg-gray-100 px-2 py-1 rounded flex-1 min-w-0 justify-between sm:justify-end">
+              <span className="text-[11px] sm:text-[12px] font-semibold text-gray-700 shrink-0">
                 Stake
               </span>
 
@@ -411,7 +413,7 @@ const BetBox = (props) => {
                 type="number"
                 value={betStake ?? ""}
                 onChange={(e) => setBetStake(Number(e.target.value))}
-                className="w-[110px] h-[28px] text-center border border-gray-300 rounded bg-white text-[13px] font-semibold focus:outline-none focus:border-green-400"
+                className="w-[80px] sm:w-[110px] h-[28px] text-center border border-gray-300 rounded bg-white text-[13px] font-semibold focus:outline-none focus:border-green-400"
               />
             </div>
           </div>
